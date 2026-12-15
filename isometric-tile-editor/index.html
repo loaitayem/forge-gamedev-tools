@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'none'; style-src 'self'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Multi-Level Isometric Tile and Building Map Editor</title>
+  <meta name="description" content="Paint 2:1 diamond multi-level isometric maps with stacked blocks and roofs offline, then export PNG atlases, Tiled isometric maps and Godot 4 TileSets.">
+  <link rel="canonical" href="https://loaitayem.github.io/forge-gamedev-tools/isometric-tile-editor/">
+  <link rel="stylesheet" href="../style.css">
+  <script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "IsoForge & Isometric Tile/Building Studio",
+  "url": "https://loaitayem.itch.io/isoforge-isometric-studio",
+  "description": "Paint 2:1 diamond multi-level isometric maps with stacked blocks and roofs offline, then export PNG atlases, Tiled isometric maps and Godot 4 TileSets.",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Web browser, Windows, macOS, Linux",
+  "offers": {
+    "@type": "Offer",
+    "price": "12.99",
+    "priceCurrency": "USD"
+  }
+}</script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header><nav class="wrap" aria-label="Main">
+    <a class="brand" href="../"><span aria-hidden="true">FG</span>Forge Game-Dev Tools</a>
+    <a href="../#library">All eight tools</a>
+    <a href="../#offline">Offline &amp; pricing</a>
+  </nav></header>
+  <main id="main" class="wrap">
+    <section class="intro">
+      <div class="label"><a href="../">Game-dev guides</a> / IsoForge &amp; Isometric Tile/Building Studio</div>
+      <h1>How do I paint multi-level isometric maps for Tiled and Godot?</h1>
+      <p>Choose a 32x16, 48x24 or 64x32 diamond footprint in IsoForge, stack blocks up to four elevations with six roof types or seed a courtyard, fortress or village, and export an isometric PNG atlas, rendered scene PNG, Tiled isometric map, Godot 4 TileSet and JSON manifest offline.</p>
+      <div class="actions">
+        <a class="button" href="https://loaitayem.itch.io/isoforge-isometric-studio" rel="noreferrer">Open IsoForge demo &amp; full edition ($12.99) ↗</a>
+        <a href="#workflow">Step-by-step workflow ↓</a>
+      </div>
+    </section>
+    <div class="layout">
+      <aside aria-label="Worked isometric map example">
+        <div class="panel">
+          <h2>Worked example: multi-elevation scene to Tiled &amp; Godot</h2>
+          <figure>
+            <figcaption>Isometric parameters and exported files</figcaption>
+            <pre><code>Projection:  2:1 diamond (32x16, 48x24, 64x32)
+Elevation:   Up to 4 stacked levels (0..48 px height)
+Roof types:  flat, pitched, battlement,
+             water, stair, tree
+Grid limit:  Up to 32x32 (8x8 / 2 levels in demo)
+
+Exports:     isometric atlas PNG + scene PNG
+             Tiled isometric map (offset per level)
+             Godot 4 TileSet + TileMapLayer scene
+             JSON manifest</code></pre>
+          </figure>
+          <div class="callout">
+            <strong>Know the Tiled layer-order difference</strong>
+            <p>Tiled draws whole layers in order, so where a raised block overlaps a nearer lower tile, Tiled shows the raised block on top; the IsoForge editor draws the nearer tile on top.</p>
+          </div>
+          <ul class="facts">
+            <li><strong>Price:</strong> $12.99 USD one-time (DRM-free)</li>
+            <li><strong>Download:</strong> isoforge-studio-v1.0.zip (23 kB)</li>
+            <li><strong>Platforms:</strong> HTML5, Windows, macOS, Linux</li>
+            <li><strong>Runtime:</strong> Offline index.html + Node.js 20 CLI</li>
+          </ul>
+        </div>
+      </aside>
+      <article id="workflow">
+        <h2>Why stacking isometric elevation breaks flat tile editors</h2>
+        <p>Tactics boards, isometric RPG towns and city-builders depend on crisp 2:1 diamond geometry and stacked height levels. Painting multi-story walls, battlements and stairs in a flat pixel editor means manually recalculating vertical offsets whenever you change tile size or block height, and rebuilding a Tiled tileset drawing offset from scratch every time the sprite height shifts.</p>
+        <p>IsoForge &amp; Isometric Tile/Building Studio keeps projection math, block height and elevation layers synchronized inside a standalone offline studio enforced with <code>script-src 'self'</code> and <code>connect-src 'none'</code>. Switching between 32x16, 48x24 and 64x32 diamond footprints preserves every cell you already painted, so you can change sprite scale mid-prototype without losing layout work.</p>
+        <p>Seeded courtyard, fortress and village generators let you spin up repeatable multi-elevation starting maps on demand, while ten built-in presets cover medieval, dungeon, desert, sci-fi and forest palettes out of the box. Because Tiled draws whole layers in order while IsoForge sorts nearer tiles in front, exporting both the layered Tiled map and a full rendered scene PNG lets you pick the rendering pipeline that fits your game.</p>
+
+        <h2>Step-by-step workflow in IsoForge</h2>
+        <ol>
+          <li>Pick a crisp 2:1 diamond tile footprint: 32x16, 48x24 or 64x32 pixels. Switching footprints preserves your painted cells so you can test asset density without repainting the map.</li>
+          <li>Set the block height anywhere from 0 to 48 pixels and paint blocks across up to four stacked elevations using the diamond cursor with smooth pan and zoom.</li>
+          <li>Top structures with six roof types — flat, pitched, battlement, water, stair and tree — or start from ten built-in presets covering a medieval courtyard, a dungeon crypt, a desert bazaar, a sci-fi outpost and a forest village.</li>
+          <li>Use the deterministic seeded generators to build a courtyard, fortress or village layout from a seed; entering the same seed always rebuilds the exact same map.</li>
+          <li>Export the atlas, rendered scene and engine map files from the offline <code>index.html</code> workspace on grids up to 32x32, or automate builds with the bundled Node.js 20 command-line tool.</li>
+        </ol>
+
+        <h2>Formats and game engines supported</h2>
+        <p>Every export writes clean, inspectable image and engine files locally with zero network activity.</p>
+        <ul>
+          <li><strong>Art outputs:</strong> Isometric PNG tileset atlas plus a full rendered scene PNG.</li>
+          <li><strong>Tiled:</strong> Isometric-orientation map with one layer per elevation, vertical layer offsets already set, and the exported atlas registered as a tileset with its drawing offset configured. Keep in mind that Tiled draws whole layers in order (raised blocks draw over nearer lower tiles), while IsoForge sorts nearer tiles in front.</li>
+          <li><strong>Godot 4:</strong> <code>TileSet</code> resource with the atlas registered as its texture, paired with an empty <code>TileMapLayer</code> scene scaffold ready for painting or script-driven placement.</li>
+          <li><strong>Metadata &amp; CLI:</strong> Structured JSON manifest plus a Node.js 20 command-line tool inside <code>isoforge-studio-v1.0.zip</code>.</li>
+        </ul>
+
+        <h2>What is free in the browser demo</h2>
+        <p>You can paint and test the 2:1 diamond editor directly in your browser on itch.io before buying the $12.99 full download.</p>
+        <ul>
+          <li>Playable HTML5 studio running on an 8x8 grid with elevation capped at 2 levels.</li>
+          <li>Footprint switching, roof types, presets and seeded generation can be tested inside the 8x8 demo canvas.</li>
+          <li>Export controls stay visible and locked, and the export code is not included in the free browser build.</li>
+          <li>The $12.99 download (<code>isoforge-studio-v1.0.zip</code>) expands grids up to 32x32 with four elevations, unlocks every exporter, and includes the offline <code>index.html</code> studio and Node.js 20 CLI.</li>
+        </ul>
+      </article>
+    </div>
+    <div class="more">Back to start <a href="../tilecraft-pbr-tile-editor/">Turn textures into seamless PBR and retro tiles →</a></div>
+  </main>
+  <footer class="wrap"><span>Fabroq · Forge Game-Dev Tools</span><a href="#main">Back to top ↑</a></footer>
+</body>
+</html>

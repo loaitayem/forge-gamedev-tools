@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'none'; style-src 'self'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>47-Tile Blob Autotile Map Editor for Tiled and Godot 4</title>
+  <meta name="description" content="Paint 16-tile or 47-tile blob autotile maps, generate seeded dungeons, caves or platformers, and export Tiled .tmj, Godot 4 .tscn, CSV and PNG minimaps.">
+  <link rel="canonical" href="https://loaitayem.github.io/forge-gamedev-tools/autotile-map-editor/">
+  <link rel="stylesheet" href="../style.css">
+  <script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "MapForge & AutoTile Studio",
+  "url": "https://loaitayem.itch.io/mapforge-autotile-studio",
+  "description": "Paint 16-tile or 47-tile blob autotile maps, generate seeded dungeons, caves or platformers, and export Tiled .tmj, Godot 4 .tscn, CSV and PNG minimaps.",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Web browser, Windows, macOS, Linux",
+  "offers": {
+    "@type": "Offer",
+    "price": "9.99",
+    "priceCurrency": "USD"
+  }
+}</script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header><nav class="wrap" aria-label="Main">
+    <a class="brand" href="../"><span aria-hidden="true">FG</span>Forge Game-Dev Tools</a>
+    <a href="../#library">All eight tools</a>
+    <a href="../#offline">Offline &amp; pricing</a>
+  </nav></header>
+  <main id="main" class="wrap">
+    <section class="intro">
+      <div class="label"><a href="../">Game-dev guides</a> / MapForge &amp; AutoTile Studio</div>
+      <h1>How do I paint 47-tile blob autotile maps for Tiled and Godot?</h1>
+      <p>Select 16-tile cardinal or 47-tile blob auto-tiling in MapForge, paint across terrain, props and collision layers or seed a connected dungeon, cave or side-view level, and export Tiled .tmj, Godot 4 TileMap JSON plus a .tscn scaffold, per-layer CSVs and a PNG minimap offline.</p>
+      <div class="actions">
+        <a class="button" href="https://loaitayem.itch.io/mapforge-autotile-studio" rel="noreferrer">Open MapForge demo &amp; full edition ($9.99) ↗</a>
+        <a href="#workflow">Step-by-step workflow ↓</a>
+      </div>
+    </section>
+    <div class="layout">
+      <aside aria-label="Worked autotile map example">
+        <div class="panel">
+          <h2>Worked example: seeded dungeon to engine files</h2>
+          <figure>
+            <figcaption>Layers, auto-tile rules and exported files</figcaption>
+            <pre><code>Mode:    47-tile blob (diagonal corners gated
+         by both adjacent cardinal sides)
+Themes:  Dungeon Stone | Forest Meadow |
+         Sci-Fi Station
+Layers:  Terrain, Props/Decor,
+         Collision/Triggers
+Markers: spawn, chest, exit, enemy
+
+Exports: map.tmj (Tiled)
+         map_godot.json + map.tscn (Godot 4)
+         terrain.csv, props.csv, collision.csv
+         minimap.png</code></pre>
+          </figure>
+          <div class="callout">
+            <strong>Strict offline CSP + Node 20 CLI</strong>
+            <p>The studio opens zero network connections. The full $9.99 ZIP raises grid size to 128x128 and adds a Node 20 batch command for repeatable seeded level builds.</p>
+          </div>
+          <ul class="facts">
+            <li><strong>Price:</strong> $9.99 USD one-time (DRM-free)</li>
+            <li><strong>Download:</strong> mapforge-full-v1.0.zip (26 kB)</li>
+            <li><strong>Platforms:</strong> HTML5, Windows, macOS, Linux</li>
+            <li><strong>Max grid:</strong> 128x128 (24x16 in browser demo)</li>
+          </ul>
+        </div>
+      </aside>
+      <article id="workflow">
+        <h2>Why hand-placing tile corners slows down level design</h2>
+        <p>Painting a dungeon wall or platform ledge one tile index at a time turns quick level iteration into tedious bookkeeping. Even worse, naive corner bitmasks activate diagonal inner corners when the adjacent wall is open, leaving floating corner pixels that look broken in motion. Starting every level from an empty grid also adds friction when you want a playable layout to sculpt from.</p>
+        <p>MapForge solves both steps in an offline browser canvas. Its 47-tile blob solver enables a diagonal corner bit only when both adjacent cardinal neighbors are filled, so corners stay clean while you paint or erase rooms. If your tileset uses a simpler 16-tile layout, you can switch to four-neighbor cardinal auto-tiling at any point.</p>
+        <p>The three seeded generators give you working topology in one click: a connected dungeon with reachable rooms, a smoothed cave reduced to its largest open cavern, or a side-view platformer layout whose ledges stay within a short jump. From there you can paint Terrain, Props/Decor and Collision/Triggers separately, drop spawn, chest, exit and enemy markers, and export straight to Tiled or Godot 4.</p>
+
+        <h2>Step-by-step workflow in MapForge &amp; AutoTile Studio</h2>
+        <ol>
+          <li>Pick one of the three included visual themes: Dungeon Stone, Forest Meadow or Sci-Fi Station.</li>
+          <li>Choose your auto-tiling mode: 16-tile mode computes neighbors from the four cardinal sides, while 47-tile blob mode adds gated diagonal corners so interior and exterior corners never float on their own.</li>
+          <li>Either sketch from scratch or run one of the three seeded procedural generators: a connected dungeon, a smoothed cave pruned down to its largest contiguous cavern, or a side-view level whose platforms remain reachable by a short jump.</li>
+          <li>Refine the layout across three dedicated layers — Terrain, Props/Decor and Collision/Triggers — and place gameplay markers for spawn, chest, exit and enemy locations.</li>
+          <li>Export the finished grid directly from the offline Studio or automate multiple seeded maps using the Node 20 batch command bundled in the full download.</li>
+        </ol>
+
+        <h2>Formats and game engines supported</h2>
+        <p>The page enforces a strict Content-Security-Policy and never opens external connections. Full downloads scale up to 128x128 tile grids and write clean text and PNG outputs that slot straight into existing pipelines.</p>
+        <ul>
+          <li><strong>Tiled:</strong> Standard <code>.tmj</code> JSON map file ready to open in Tiled.</li>
+          <li><strong>Godot 4:</strong> Godot 4 TileMap JSON alongside a <code>.tscn</code> scene scaffold.</li>
+          <li><strong>Custom engines &amp; spreadsheets:</strong> One <code>.csv</code> file per map layer (Terrain, Props/Decor and Collision/Triggers).</li>
+          <li><strong>Overview art:</strong> Rendered PNG minimap of the painted or generated level.</li>
+          <li><strong>Automation:</strong> Node 20 batch CLI included in <code>mapforge-full-v1.0.zip</code>.</li>
+        </ul>
+
+        <h2>What is free in the browser demo</h2>
+        <p>The live evaluation page on itch.io lets you paint, auto-tile and test all three seeded generators before buying.</p>
+        <ul>
+          <li>Fully usable interactive editor on grids up to 24x16 cells.</li>
+          <li>Both 16-tile cardinal and 47-tile blob auto-tiling, all three themes, all three layers, gameplay markers and all three seeded generators work in the browser.</li>
+          <li>Export buttons in the evaluation page display a text preview of the output without saving files to disk.</li>
+          <li>The $9.99 download expands the maximum grid to 128x128, saves <code>.tmj</code>, Godot 4 JSON and <code>.tscn</code>, per-layer CSVs and PNG minimaps, and adds the Node 20 batch CLI.</li>
+        </ul>
+      </article>
+    </div>
+    <div class="more">Next guide <a href="../chiptune-sound-effect-maker/">Synthesize chiptune sound effects and Godot WAV packs →</a></div>
+  </main>
+  <footer class="wrap"><span>Fabroq · Forge Game-Dev Tools</span><a href="#main">Back to top ↑</a></footer>
+</body>
+</html>

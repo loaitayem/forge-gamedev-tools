@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /forge-gamedev-tools/
+Sitemap: https://loaitayem.github.io/forge-gamedev-tools/sitemap.xml

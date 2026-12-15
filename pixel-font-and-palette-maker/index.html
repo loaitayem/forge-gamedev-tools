@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'none'; style-src 'self'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Pixel-Art Palette Ramp, Dither Lab and Bitmap Font Maker</title>
+  <meta name="description" content="Build OKLCH hue-shifted pixel palettes, quantize and dither sprites, and generate 5x7 ASCII bitmap-font atlases with BMFont .fnt and JSON metrics offline.">
+  <link rel="canonical" href="https://loaitayem.github.io/forge-gamedev-tools/pixel-font-and-palette-maker/">
+  <link rel="stylesheet" href="../style.css">
+  <script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "PaletteForge & PixelFont Studio",
+  "url": "https://loaitayem.itch.io/paletteforge-pixelfont-studio",
+  "description": "Build OKLCH hue-shifted pixel palettes, quantize and dither sprites, and generate 5x7 ASCII bitmap-font atlases with BMFont .fnt and JSON metrics offline.",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Web browser, Windows, macOS, Linux",
+  "offers": {
+    "@type": "Offer",
+    "price": "9.99",
+    "priceCurrency": "USD"
+  }
+}</script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header><nav class="wrap" aria-label="Main">
+    <a class="brand" href="../"><span aria-hidden="true">FG</span>Forge Game-Dev Tools</a>
+    <a href="../#library">All eight tools</a>
+    <a href="../#offline">Offline &amp; pricing</a>
+  </nav></header>
+  <main id="main" class="wrap">
+    <section class="intro">
+      <div class="label"><a href="../">Game-dev guides</a> / PaletteForge &amp; PixelFont Studio</div>
+      <h1>How do I build hue-shifted palettes and pixel bitmap fonts?</h1>
+      <p>Pick a single seed colour in PaletteForge to compute an OKLab/OKLCH hue-shifted ramp with contrast checks, reduce sprites to a tight palette with ordered or error-diffusion dithering, and export an ASCII 5x7 bitmap-font atlas with AngelCode BMFont metrics from one offline browser page.</p>
+      <div class="actions">
+        <a class="button" href="https://loaitayem.itch.io/paletteforge-pixelfont-studio" rel="noreferrer">Open PaletteForge demo &amp; full edition ($9.99) ↗</a>
+        <a href="#workflow">Step-by-step workflow ↓</a>
+      </div>
+    </section>
+    <div class="layout">
+      <aside aria-label="Worked palette and bitmap font example">
+        <div class="panel">
+          <h2>Worked example: seed colour to engine assets</h2>
+          <figure>
+            <figcaption>Inputs and exported asset files</figcaption>
+            <pre><code>1. Seed colour -> 3..11 step OKLCH ramp
+   Exports: palette.gpl, .pal, .hex,
+            .act (768 bytes), .css, .json
+
+2. Sprite PNG -> 2..64 colour dithered PNG
+   Modes:   Nearest, Bayer 4x4,
+            Floyd-Steinberg, Atkinson
+
+3. ASCII 33-126 5x7 glyphs (1x..4x)
+   Exports: font_atlas.png, font.fnt,
+            font_metrics.json</code></pre>
+          </figure>
+          <div class="callout">
+            <strong>Single offline page</strong>
+            <p>Unzip paletteforge-pixelfont-v1.0.zip and open app/index.html in any modern browser. Strict Content-Security-Policy with zero network calls and nothing uploaded.</p>
+          </div>
+          <ul class="facts">
+            <li><strong>Price:</strong> $9.99 USD one-time (DRM-free)</li>
+            <li><strong>Download:</strong> paletteforge-pixelfont-v1.0.zip (23 kB)</li>
+            <li><strong>Platforms:</strong> HTML5, Windows, macOS, Linux</li>
+            <li><strong>License:</strong> Personal and commercial use of all generated output</li>
+          </ul>
+        </div>
+      </aside>
+      <article id="workflow">
+        <h2>Why eye-balling pixel ramps and HUD fonts goes muddy</h2>
+        <p>Darkening a pixel-art colour by dragging brightness straight down in RGB produces flat, muddy shadows. Good retro ramps shift hue cool toward the shadows and warm toward the highlights while holding even perceptual steps across lightness. Once the palette looks right, you still need to check UI text contrast, map existing sprites into those colours without losing alpha transparency, and build a crisp bitmap font that matches the rest of the screen.</p>
+        <p>PaletteForge &amp; PixelFont Studio bundles those three jobs into one offline HTML file with no install, no account and no external requests. Working in OKLab/OKLCH keeps the perceptual steps balanced while locking your chosen seed colour right at the middle of a 3 to 11 step ramp, so shadows and highlights stay readable at 1x pixel resolution.</p>
+        <p>Having the dither lab and bitmap-font atlas in the same workspace means your UI text and reduced sprites share identical hex values from the start. You can test median-cut or seeded k-means++ reductions against your active ramp, inspect WCAG 2.1 contrast scores for HUD readability, and export both the palette files and AngelCode BMFont metrics without switching applications.</p>
+
+        <h2>Step-by-step workflow in PaletteForge</h2>
+        <ol>
+          <li>Start in Palette Ramps by selecting a seed colour or loading one of the six starter presets. Generate a 3 to 11 step ramp in OKLab/OKLCH space so lightness steps stay even, shadows shift cool, highlights shift warm and your exact seed colour sits at the center.</li>
+          <li>Verify UI legibility in the WCAG 2.1 contrast matrix (AAA, AA, AA Large and Fail badges) and preview approximate colour-blindness filters for protanopia, deuteranopia and tritanopia. Note that the colour-blind preview is a visual approximation rather than a medical tool.</li>
+          <li>Open the Quantizer &amp; Dither Lab to reduce an image down to 2 to 64 colours using median-cut or seeded k-means++, or quantize directly against your custom palette. Compare Nearest, Bayer 4x4, Floyd-Steinberg and Atkinson dithering; transparent pixels stay transparent in the exported PNG.</li>
+          <li>Switch to PixelFont Atlas to style the built-in 5x7 ASCII glyph set (characters 33 through 126) at 1x to 4x scale with outline, drop shadow and any palette colours. If your engine prefers fixed tiles, enable the 8x8 fixed-width layout, which keeps the same glyph shapes with descenders trimmed to fit.</li>
+          <li>Export the palette file for your art editor, the dithered PNG sprite and the bitmap-font atlas with its companion metrics file.</li>
+        </ol>
+
+        <h2>Formats and engines supported</h2>
+        <p>Every exporter produces clean, engine-ready text or binary files directly from the browser page after you unzip and open <code>app/index.html</code>.</p>
+        <ul>
+          <li><strong>Art editors:</strong> <code>.gpl</code> (GIMP, Aseprite and Krita), <code>.pal</code> (JASC), <code>.hex</code> (Lospec) and <code>.act</code> (Photoshop binary palette, exact 768 bytes).</li>
+          <li><strong>Game engines &amp; web UI:</strong> Structured palette JSON for Godot and Unity, plus CSS custom property variables.</li>
+          <li><strong>Quantized sprites:</strong> PNG downloads with original alpha transparency preserved.</li>
+          <li><strong>Bitmap fonts:</strong> Atlas PNG, AngelCode BMFont <code>.fnt</code> and JSON glyph metrics covering ASCII 33 to 126 (ASCII glyphs only).</li>
+        </ul>
+
+        <h2>What is free in the browser demo</h2>
+        <p>The embedded web demo on itch.io lets you test every generator interactively before buying the offline download.</p>
+        <ul>
+          <li>OKLab/OKLCH palette ramps, all six starter presets, the WCAG 2.1 contrast matrix and colour-blindness previews run in full.</li>
+          <li>The quantizer, all four dither algorithms and the 5x7 / 8x8 bitmap-font preview run interactively in the browser.</li>
+          <li>Export and download buttons in the demo display a truncated preview instead of saving files to disk.</li>
+          <li>The $9.99 download (<code>paletteforge-pixelfont-v1.0.zip</code>) unlocks complete file exports and local offline use from <code>app/index.html</code>.</li>
+        </ul>
+      </article>
+    </div>
+    <div class="more">Next guide <a href="../autotile-map-editor/">Paint 47-tile blob autotile maps for Tiled and Godot →</a></div>
+  </main>
+  <footer class="wrap"><span>Fabroq · Forge Game-Dev Tools</span><a href="#main">Back to top ↑</a></footer>
+</body>
+</html>

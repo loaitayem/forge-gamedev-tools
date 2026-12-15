@@ -1,0 +1,115 @@
+:root {
+  color-scheme: dark;
+  --bg: #0e1218;
+  --panel: #151b24;
+  --line: #2c3647;
+  --text: #eef2f7;
+  --muted: #b5c1d1;
+  --accent: #7ce6c3;
+  --warm: #f6c27a;
+  --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  font: 106.25%/1.65 system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+}
+* { box-sizing: border-box }
+body, figure, h1, h2, h3, p, pre { margin: 0 }
+.wrap { width: min(66rem, 90%); margin: auto }
+a { color: var(--accent); text-underline-offset: .22em }
+a:hover { color: #ffffff }
+:focus-visible { outline: 3px solid var(--warm); outline-offset: 5px }
+.skip { position: absolute; top: -8rem; left: 1rem; background: var(--bg); padding: .7rem }
+.skip:focus { top: 1rem }
+header { border-bottom: 1px solid var(--line) }
+nav, footer, .actions, .more, .brand, .demo figcaption {
+  display: flex; align-items: center; gap: 1.5rem; flex-wrap: wrap;
+}
+nav, footer { padding-block: 1.2rem; font-size: .9rem }
+nav a, .button, .card, .demo a { text-decoration: none; font-weight: 650 }
+.brand { margin-right: auto; gap: .55rem; font-size: 1.12rem; color: var(--text); letter-spacing: -.03em }
+.brand span {
+  display: grid; place-items: center; width: 1.7rem; height: 1.7rem;
+  background: var(--accent); color: var(--bg); font: 800 .8rem var(--mono);
+  border-radius: .3rem;
+}
+h1, h2, h3, strong { text-wrap: balance; line-height: 1.15 }
+h1 { font-size: clamp(2rem, 5vw, 3.45rem); letter-spacing: -.048em; max-width: 26ch; margin: .4em 0 }
+h2 { font-size: clamp(1.32rem, 2.8vw, 1.68rem); letter-spacing: -.03em }
+h3 { font-size: 1.05rem; letter-spacing: -.02em; margin-top: 1.4rem; color: var(--text) }
+p, li, footer { color: var(--muted) }
+p { max-width: 70ch; margin-top: .9rem }
+.label, small, figcaption, .callout strong, .badge { font: 600 .78rem/1.5 var(--mono) }
+.label, small { color: var(--accent); letter-spacing: .08em; text-transform: uppercase }
+.intro, .hero { padding-block: clamp(2.4rem, 6vw, 4.4rem) }
+.hero, .layout { display: grid; grid-template-columns: 1.35fr 1fr; gap: clamp(2rem, 5.5vw, 4.5rem) }
+.hero { align-items: center }
+.hero h1 { font-size: clamp(2.2rem, 5.6vw, 4.3rem); line-height: 1.03 }
+.hero h1 span, .demo b { color: var(--accent) }
+.intro p, .hero p { font-size: 1.08rem; max-width: 58ch }
+.actions, .hero .button { margin-top: 1.6rem }
+.button {
+  display: inline-block; padding: .72rem 1.15rem; color: #0b1b15;
+  background: var(--accent); border-radius: .5rem;
+}
+.button:hover { background: #aaf4da; color: #0b1b15 }
+.demo, .panel, .suite, .card { background: var(--panel); border: 1px solid var(--line); border-radius: .85rem }
+.demo { box-shadow: .75rem .75rem 0 #1d2634; margin: 0 1rem .75rem 0 }
+.demo figcaption, .demo a { padding: 1rem 1.4rem; display: flex; justify-content: space-between }
+.demo pre { padding: 1.4rem; font-size: .95rem }
+.demo span, figcaption { color: var(--muted) }
+.demo a, .demo em, .callout strong { color: var(--warm); font-style: normal }
+.demo a:hover { text-decoration: underline }
+#library, #workflow { scroll-margin: 1rem }
+.grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: .9rem; padding: 0; list-style: none; margin-top: 1.5rem }
+.card {
+  display: flex; align-items: center; padding: 1.25rem; gap: 1.1rem;
+  color: var(--text); height: 100%; --ink: var(--accent);
+}
+.card:hover { border-color: var(--ink); background: #1b2330 }
+.card small { color: var(--ink); font-size: .7rem }
+.card strong { display: block; font-size: 1.06rem; margin-top: .22rem; letter-spacing: -.02em }
+.card .price { display: block; font: 600 .78rem/1.4 var(--mono); color: var(--muted); margin-top: .3rem }
+.c1 { --ink: #9cc4ff }
+.c2 { --ink: #d5b4ff }
+.c3 { --ink: var(--warm) }
+.arr { margin-left: auto; font-size: 1.25rem; color: var(--ink) }
+.file {
+  flex: none; display: grid; place-items: center;
+  width: 2.7rem; height: 2.9rem; font: 750 .78rem var(--mono);
+  background: var(--ink); color: var(--bg); border-radius: .35rem;
+}
+.layout { border-top: 1px solid var(--line); padding-block: 2.3rem }
+.layout > * { min-width: 0 }
+aside { grid-column: 2; grid-row: 1 }
+.panel { overflow: hidden }
+.panel h2 { font: 650 1rem system-ui; padding: 1.15rem 1.2rem }
+.panel figcaption { padding: .7rem 1.2rem; border-top: 1px solid var(--line) }
+pre, code { font: .85rem/1.65 var(--mono); overflow-wrap: anywhere; white-space: pre-wrap }
+pre { padding: 1.2rem; background: #0a0d12; color: var(--text) }
+article pre { margin-top: 1rem; border-radius: .5rem }
+.callout { padding: 1.15rem 1.2rem; background: #221f19; border-top: 1px solid var(--line) }
+.callout p { font-size: .94rem; margin-top: .35rem; color: #e8dcc8 }
+.facts { list-style: none; padding: 1.1rem 1.2rem; margin: 0; border-top: 1px solid var(--line) }
+.facts li { font-size: .9rem; padding-block: .3rem }
+.facts strong { color: var(--text); font-weight: 650 }
+article h2:not(:first-child) { margin-top: 2.2rem }
+article ul, article ol { padding-left: 1.3rem }
+article li { margin-block: .55rem }
+article li::marker { color: var(--accent) }
+.more { border-top: 1px solid var(--line); padding-top: 1.5rem; margin-top: 1rem }
+.suite { padding: clamp(1.2rem, 4vw, 2rem); margin-block: 2.3rem }
+.suite p { max-width: 82ch }
+footer { justify-content: space-between; border-top: 1px solid var(--line) }
+@media (max-width: 52rem) {
+  .grid, .hero, .layout { grid-template-columns: 1fr }
+  aside { grid-column: 1 }
+  .demo { max-width: 32rem }
+}
+@media (max-width: 33rem) {
+  nav, footer, .actions, .more { gap: .7rem; font-size: .83rem }
+  .brand { font-size: 1rem; gap: .35rem }
+  .card { gap: .75rem; padding: 1rem }
+  .card strong { font-size: .98rem }
+  .actions { align-items: flex-start; flex-direction: column }
+  .intro p, .hero p { font-size: 1rem }
+}

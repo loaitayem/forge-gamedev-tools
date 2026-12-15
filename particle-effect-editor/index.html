@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'none'; style-src 'self'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Pixel-Art Particle VFX Sprite Sheet Editor and CLI</title>
+  <meta name="description" content="Generate deterministic pixel-art explosions, fire, smoke and magic VFX sprite sheets offline with 12 presets, and export Godot 4 .tres, Aseprite or Unity JSON.">
+  <link rel="canonical" href="https://loaitayem.github.io/forge-gamedev-tools/particle-effect-editor/">
+  <link rel="stylesheet" href="../style.css">
+  <script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "ParticleForge & VFX Sheet Studio",
+  "url": "https://loaitayem.itch.io/particleforge-vfx-studio",
+  "description": "Generate deterministic pixel-art explosions, fire, smoke and magic VFX sprite sheets offline with 12 presets, and export Godot 4 .tres, Aseprite or Unity JSON.",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Web browser, Windows, macOS, Linux",
+  "offers": {
+    "@type": "Offer",
+    "price": "9.99",
+    "priceCurrency": "USD"
+  }
+}</script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header><nav class="wrap" aria-label="Main">
+    <a class="brand" href="../"><span aria-hidden="true">FG</span>Forge Game-Dev Tools</a>
+    <a href="../#library">All eight tools</a>
+    <a href="../#offline">Offline &amp; pricing</a>
+  </nav></header>
+  <main id="main" class="wrap">
+    <section class="intro">
+      <div class="label"><a href="../">Game-dev guides</a> / ParticleForge &amp; VFX Sheet Studio</div>
+      <h1>How do I make pixel-art particle VFX sprite sheets offline?</h1>
+      <p>Choose one of twelve presets in ParticleForge, dial in frame size, count, palette, outline and Bayer dithering with deterministic seeds, preview the sheet and engine metadata live, and export PNG sprite sheets alongside Godot 4 .tres, Aseprite JSON and Unity JSON offline.</p>
+      <div class="actions">
+        <a class="button" href="https://loaitayem.itch.io/particleforge-vfx-studio" rel="noreferrer">Open ParticleForge demo &amp; full edition ($9.99) ↗</a>
+        <a href="#workflow">Step-by-step workflow ↓</a>
+      </div>
+    </section>
+    <div class="layout">
+      <aside aria-label="Worked VFX sprite sheet example">
+        <div class="panel">
+          <h2>Worked example: explosion preset to engine files</h2>
+          <figure>
+            <figcaption>Node 20+ CLI command (single preset or full pack)</figcaption>
+            <pre><code>node bin/particleforge.mjs \
+  --preset explosion \
+  --seed 42 \
+  --size 48x48 \
+  --frames 16 \
+  --out ./out
+
+# Or batch all 12 presets at once:
+node bin/particleforge.mjs --all-presets --out ./pack</code></pre>
+          </figure>
+          <div class="callout">
+            <strong>Files written per effect</strong>
+            <p>Writes name_sheet.png, name.json, name.aseprite.json, name.tres (Godot 4 SpriteFrames) and name.unity.json. Invalid arguments print one error line and exit with code 2.</p>
+          </div>
+          <ul class="facts">
+            <li><strong>Price:</strong> $9.99 USD one-time (DRM-free)</li>
+            <li><strong>Download:</strong> particleforge-vfx-v1.0.zip (38 kB)</li>
+            <li><strong>Platforms:</strong> HTML5, Windows, macOS, Linux</li>
+            <li><strong>License:</strong> Personal and commercial projects</li>
+          </ul>
+        </div>
+      </aside>
+      <article id="workflow">
+        <h2>Why hand-animating pixel explosions and smoke stalls prototypes</h2>
+        <p>Drawing sixteen frames of billowing smoke, hit sparks or a looping campfire by hand takes real pixel-art craft, and runtime engine particle emitters often clash with a crisp low-resolution pixel grid. Baking effects into fixed-grid sprite sheets keeps pixel edges sharp and frame budgets predictable, as long as the generator stays deterministic when you need to tweak timing or colour later.</p>
+        <p>ParticleForge &amp; VFX Sheet Studio renders deterministic 2D pixel-art particle sheets locally in Chrome (<code>app/index.html</code>) or from Node 20+. The same preset, seed and settings produce identical pixels in both the browser Studio and the CLI, so an effect tuned interactively in the browser can be regenerated cleanly from a shell command whenever your resolution or palette changes.</p>
+        <p>Seamless loop mode keeps continuous animations like campfires, rain splashes and portal vortices cycling without a visible jump between the last frame and the first, while pre-warm fills non-looping streams from frame one. Previewing the Sprite sheet, Godot <code>.tres</code> and Aseprite JSON right inside the stage menu lets you check frame counts and paths before copying files into your project.</p>
+
+        <h2>Step-by-step workflow in ParticleForge</h2>
+        <ol>
+          <li>Pick one of the twelve built-in presets: explosion, fireball, campfire, smoke plume, magic burst, healing sparkles, slash arc, hit sparks, coin collect, rain and splash, poison cloud or portal vortex.</li>
+          <li>Set dimensions and timing: frame sizes from 16 to 128 px, 4 to 64 frames, 4 to 30 fps, and auto or fixed sprite-sheet columns. Enable seamless loop mode for continuous effects like fire, rain and portals, or apply pre-warm to non-looping streams.</li>
+          <li>Style the look with 1 to 4x crisp pixel scale, an optional 1 px outline, optional Bayer 4x4 dithering, and either one of 13 built-in palettes or your own hex colour stops. Check motion with onion skin and undo/redo while adjusting sliders.</li>
+          <li>Switch the stage menu to preview the packed Sprite sheet, Godot <code>.tres</code> text or Aseprite JSON before saving anything.</li>
+          <li>Export directly from the bottom bar in the offline Studio, or script repeatable builds with <code>node bin/particleforge.mjs</code> using <code>--res-path</code> for Godot resource paths and <code>--ppu</code> for Unity pixels-per-unit.</li>
+        </ol>
+
+        <h2>Formats and game engines supported</h2>
+        <p>ParticleForge focuses strictly on 2D pixel-art sprite sheets (it does not export GIF or video files), works offline with zero dependencies, and is tested in Chrome.</p>
+        <ul>
+          <li><strong>Sprite sheets:</strong> Regular-grid PNG sheets (<code>name_sheet.png</code>) up to 128x128 px per frame and 64 frames.</li>
+          <li><strong>Godot 4:</strong> <code>.tres</code> SpriteFrames resource (copy <code>name_sheet.png</code> and <code>name.tres</code> into your project and assign to <code>AnimatedSprite2D</code>; <code>--res-path</code> sets the <code>res://</code> folder).</li>
+          <li><strong>Aseprite:</strong> <code>name.aseprite.json</code> following Aseprite's published JSON format for regular-grid sheet import.</li>
+          <li><strong>Unity:</strong> Custom <code>name.unity.json</code> metadata with top-left rects, <code>rectBottomLeft</code> and configurable <code>pixelsPerUnit</code> (defaults to 32 via <code>--ppu</code>) for manual grid slicing or a custom importer.</li>
+          <li><strong>CLI metadata:</strong> The Node 20+ CLI also writes <code>name.json</code> alongside every preset and supports <code>--all-presets</code> to batch all twelve effects into one folder.</li>
+        </ul>
+
+        <h2>What is free in the browser demo</h2>
+        <p>You can experiment with all twelve presets and tune visual styles live on itch.io before buying the full ZIP.</p>
+        <ul>
+          <li>All 12 presets, the seed randomizer, all 13 built-in palettes, custom hex stops, onion skin and undo/redo work in the browser.</li>
+          <li>The browser demo is capped at 32x32 pixels per frame and 12 frames, and file exports are locked.</li>
+          <li>The $9.99 download (<code>particleforge-vfx-v1.0.zip</code>) unlocks frames up to 128x128 px, up to 64 frames, all browser exporters, the offline Studio and the Node 20+ CLI.</li>
+        </ul>
+      </article>
+    </div>
+    <div class="more">Next guide <a href="../dialogue-tree-editor/">Design, validate and export RPG dialogue trees offline →</a></div>
+  </main>
+  <footer class="wrap"><span>Fabroq · Forge Game-Dev Tools</span><a href="#main">Back to top ↑</a></footer>
+</body>
+</html>

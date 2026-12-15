@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'none'; style-src 'self'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Sprite Sheet Slicer, Onion-Skin Animator and Atlas Packer</title>
+  <meta name="description" content="Slice grid or irregular sprite sheets, alpha-trim without jitter, preview onion-skin animation, repack MaxRects atlases, and export Godot 4, Phaser or Unity.">
+  <link rel="canonical" href="https://loaitayem.github.io/forge-gamedev-tools/sprite-sheet-slicer-animation/">
+  <link rel="stylesheet" href="../style.css">
+  <script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "SpriteSlicer & AnimForge",
+  "url": "https://loaitayem.itch.io/spriteslicer-animforge",
+  "description": "Slice grid or irregular sprite sheets, alpha-trim without jitter, preview onion-skin animation, repack MaxRects atlases, and export Godot 4, Phaser or Unity.",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Web browser, Windows, macOS, Linux",
+  "offers": {
+    "@type": "Offer",
+    "price": "9.99",
+    "priceCurrency": "USD"
+  }
+}</script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header><nav class="wrap" aria-label="Main">
+    <a class="brand" href="../"><span aria-hidden="true">FG</span>Forge Game-Dev Tools</a>
+    <a href="../#library">All eight tools</a>
+    <a href="../#offline">Offline &amp; pricing</a>
+  </nav></header>
+  <main id="main" class="wrap">
+    <section class="intro">
+      <div class="label"><a href="../">Game-dev guides</a> / SpriteSlicer &amp; AnimForge</div>
+      <h1>How do I slice a sprite sheet and repack it without jitter?</h1>
+      <p>Load a regular grid or an irregular packed sheet into SpriteSlicer, auto-detect frames by grid or connected pixel islands, alpha-trim wasted space while preserving source offsets, verify alignment with onion-skin playback, and repack a tight MaxRects atlas for Godot 4, Phaser 3, PixiJS or Unity.</p>
+      <div class="actions">
+        <a class="button" href="https://loaitayem.itch.io/spriteslicer-animforge" rel="noreferrer">Open SpriteSlicer demo &amp; full edition ($9.99) ↗</a>
+        <a href="#workflow">Step-by-step workflow ↓</a>
+      </div>
+    </section>
+    <div class="layout">
+      <aside aria-label="Worked sprite slicing example">
+        <div class="panel">
+          <h2>Worked example: irregular sheet to engine pack</h2>
+          <figure>
+            <figcaption>Batch CLI command (Node.js 20+, zero dependencies)</figcaption>
+            <pre><code>node cli/spriteslicer.mjs \
+  --in ./sheets \
+  --out ./packed \
+  --mode islands \
+  --trim \
+  --pot \
+  --fps 12 \
+  --engine all</code></pre>
+          </figure>
+          <div class="callout">
+            <strong>Files written for each sheet</strong>
+            <p>Repacked MaxRects atlas PNG, individual trimmed frames/*.png, Godot 4 SpriteFrames .tres, TexturePacker Hash or Array JSON for Phaser 3 and PixiJS, Unity slice descriptor JSON and manifest.json.</p>
+          </div>
+          <ul class="facts">
+            <li><strong>Price:</strong> $9.99 USD one-time (DRM-free)</li>
+            <li><strong>Download:</strong> spriteslicer-full-v1.0.zip (HTML5 Studio + Node CLI)</li>
+            <li><strong>Platforms:</strong> HTML5, Windows, macOS, Linux</li>
+            <li><strong>License:</strong> Royalty-free personal and commercial games</li>
+          </ul>
+        </div>
+      </aside>
+      <article id="workflow">
+        <h2>Why trimmed sprite animations drift and wobble</h2>
+        <p>Hand-drawn sheets and exported character strips rarely share tight bounding boxes. When you crop transparent margins around each frame to save atlas memory, naive slicers throw away the original frame origin, causing a knight's feet or a slime's base to jump left and right on every frame. Irregular sheets without uniform cell sizes are even slower to cut by hand.</p>
+        <p>SpriteSlicer handles both grid sheets and irregular sheets offline using deterministic pixel algorithms. When alpha-trimming strips transparent borders, it records the exact <code>sourceSize</code> and <code>spriteSourceSize</code> offsets so animations stay locked to their pivot after repacking. You can verify every frame transition at up to 8x nearest-neighbor zoom with onion-skin ghosting turned on before writing a single output file.</p>
+        <p>Once frames are clean, the MaxRects packer removes dead space across the sheet and displays the exact area saved and atlas fill occupancy. If your shader or target GPU expects power-of-two textures, toggle POT sizing once and export matching metadata for Godot 4, Phaser 3, PixiJS or Unity in the same pass.</p>
+
+        <h2>Step-by-step workflow in SpriteSlicer &amp; AnimForge</h2>
+        <ol>
+          <li>Open one of the three built-in procedural sheets (Knight Hero, Slime Bounce or Sci-Fi Drone) or drag in your own PNG, JPG or WebP sprite sheet.</li>
+          <li>Pick a slicing mode. Grid Slicer cuts by Columns x Rows or exact Cell W x H in pixels with Margin, Spacing, Alpha Threshold and automatic skipping of empty transparent cells. Island Slicer runs iterative 8-way or 4-way connected-component detection with Merge Gap, Min Area noise filtering, optional Auto Color-Key Top-Left Background with Color Tolerance, and deterministic row-band reading-order sorting.</li>
+          <li>Enable tight alpha-trimming to remove unused transparent padding while storing exact trim offsets for every frame.</li>
+          <li>Check motion in the nearest-neighbor animator (<code>imageSmoothingEnabled = false</code>, 1x to 8x zoom) with Play/Pause, Prev/Next stepping, 1 to 60 FPS control, Loop, Ping-Pong or Once playback, Onion-Skin previous-frame ghosting, Pivot X/Y presets (Center, Bottom, Top-Left plus fine sliders) and Hitbox Inset guides.</li>
+          <li>Repack the frames with the deterministic MaxRects bin packer using configurable Padding, optional Power-of-Two sizing and a live Area Saved % and occupancy readout, then export your atlas and engine metadata.</li>
+        </ol>
+
+        <h2>Formats and game engines supported</h2>
+        <p>The zero-dependency Node.js CLI processes single PNGs or entire folders, including 1/2/4/8/16-bit indexed, grayscale, RGB and RGBA PNGs, standard Adam7-interlaced PNGs, <code>tRNS</code> transparency and symlinked <code>.png</code> files. Run <code>node cli/spriteslicer.mjs --serve</code> to open the offline Studio on 127.0.0.1.</p>
+        <ul>
+          <li><strong>Godot 4:</strong> Valid <code>format=3</code> SpriteFrames <code>.tres</code> resource with <code>AtlasTexture</code> sub-resources, exact <code>Rect2</code> regions, trim margins, FPS and Loop or Ping-Pong frame order.</li>
+          <li><strong>Phaser 3, PixiJS &amp; Aseprite:</strong> TexturePacker Hash or Array JSON (selectable in the Studio or with <code>--tp-format hash|array</code>) including <code>frame</code>, <code>trimmed</code>, <code>spriteSourceSize</code>, <code>sourceSize</code>, <code>pivot</code>, Pixi anchor, hitbox and <code>animations</code> map. Hash loads in Phaser 3 and PixiJS 8; Array matches Phaser 3 / TexturePacker array layout.</li>
+          <li><strong>Unity:</strong> JSON sprite slice descriptor with bottom-left Y-flipped <code>rect</code>, pivot rebased to each trimmed <code>SpriteRect</code> (with <code>sourcePivot</code> preserved), animation FPS and frame order. Note that this is a clean JSON descriptor rather than a native Unity importer.</li>
+          <li><strong>Raw frame bundle:</strong> 1-click ZIP with repacked atlas PNG (up to 4096x4096 px), individual trimmed <code>frames/*.png</code> files and <code>manifest.json</code>.</li>
+        </ul>
+
+        <h2>What is free in the browser demo</h2>
+        <p>The embedded web demo on itch.io lets you slice, inspect pivots and test onion-skin animation on your own sheets right in the browser before purchasing.</p>
+        <ul>
+          <li>Grid Slicer, Island Slicer and the Live Animator with Onion-Skin, pivots and hitbox guides work in full.</li>
+          <li>All three built-in samples plus custom PNG, JPG and WebP uploads are included.</li>
+          <li>Preview atlas PNG export is capped at 4 frames and 256 px maximum with a DEMO badge strip below the artwork.</li>
+          <li>Unlimited frames up to 4096 px with no watermark, 1-click full bundle ZIPs, Godot 4 <code>.tres</code>, Phaser/Pixi JSON, Unity slice JSON, offline HTML5 Studio and the batch Node CLI unlock in the $9.99 full version.</li>
+        </ul>
+      </article>
+    </div>
+    <div class="more">Next guide <a href="../pixel-font-and-palette-maker/">Build hue-shifted pixel palettes and bitmap font atlases →</a></div>
+  </main>
+  <footer class="wrap"><span>Fabroq · Forge Game-Dev Tools</span><a href="#main">Back to top ↑</a></footer>
+</body>
+</html>

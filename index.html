@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'none'; style-src 'self'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Offline Game-Dev Tools for Tiles, Sprites, SFX &amp; Maps</title>
+  <meta name="description" content="Eight offline browser and CLI tools for indie game developers: PBR tiles, sprite slicing, palettes, autotile maps, chiptune SFX, VFX, dialogue and isometric.">
+  <link rel="canonical" href="https://loaitayem.github.io/forge-gamedev-tools/">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header><nav class="wrap" aria-label="Main">
+    <a class="brand" href="./"><span aria-hidden="true">FG</span>Forge Game-Dev Tools</a>
+    <a href="./#library">All eight tools</a>
+    <a href="./#offline">Offline &amp; pricing</a>
+  </nav></header>
+  <main id="main" class="wrap">
+    <section class="hero">
+      <div>
+        <div class="label">Game-dev tool guides / 01–08</div>
+        <h1>Build game assets<br>without leaving local files<span>.</span></h1>
+        <p>Eight focused HTML5 studios and Node.js CLIs for textures, sprite sheets, palettes, bitmap fonts, autotile maps, chiptune audio, particle sheets, branching dialogue and isometric scenes. Every guide covers a real workflow, engine formats and what is free in the browser demo.</p>
+        <a class="button" href="#library">Choose a workflow ↓</a>
+      </div>
+      <figure class="demo" aria-label="Example TileCraft batch workflow">
+        <figcaption><span>TileCraft</span> Batch PBR + Retro CLI</figcaption>
+        <pre><code><span>input</span>   ./raw_textures/brick.png
+<span>run</span>     node cli/tilecraft.mjs --seamless 0.25 \
+          --retro pico8 --engine both
+<span>output</span>  <b>albedo, normal, orm PNGs</b>
+        <em>Godot 4 .tres + Unity URP .mat</em></code></pre>
+        <a href="./tilecraft-pbr-tile-editor/">Read the PBR &amp; retro tile guide →</a>
+      </figure>
+    </section>
+    <section id="library">
+      <h2>Choose a guide by task</h2>
+      <ul class="grid">
+        <li><a class="card c0" href="./tilecraft-pbr-tile-editor/">
+          <span class="file" aria-hidden="true">PBR</span>
+          <span><small>TileCraft PBR &amp; Retro</small><strong>Turn textures into seamless PBR and retro tiles</strong><span class="price">$9.99 · Browser demo + Node CLI</span></span>
+          <span class="arr" aria-hidden="true">→</span>
+        </a></li>
+        <li><a class="card c1" href="./sprite-sheet-slicer-animation/">
+          <span class="file" aria-hidden="true">SPR</span>
+          <span><small>SpriteSlicer &amp; AnimForge</small><strong>Slice sprite sheets, animate and repack atlases</strong><span class="price">$9.99 · Browser demo + Node CLI</span></span>
+          <span class="arr" aria-hidden="true">→</span>
+        </a></li>
+        <li><a class="card c2" href="./pixel-font-and-palette-maker/">
+          <span class="file" aria-hidden="true">PAL</span>
+          <span><small>PaletteForge &amp; PixelFont</small><strong>Build hue-shifted palettes and bitmap fonts</strong><span class="price">$9.99 · Browser demo + offline page</span></span>
+          <span class="arr" aria-hidden="true">→</span>
+        </a></li>
+        <li><a class="card c3" href="./autotile-map-editor/">
+          <span class="file" aria-hidden="true">MAP</span>
+          <span><small>MapForge &amp; AutoTile Studio</small><strong>Paint 47-tile blob maps and seeded dungeons</strong><span class="price">$9.99 · Browser demo + Node CLI</span></span>
+          <span class="arr" aria-hidden="true">→</span>
+        </a></li>
+        <li><a class="card c0" href="./chiptune-sound-effect-maker/">
+          <span class="file" aria-hidden="true">SFX</span>
+          <span><small>SFXForge &amp; Chiptune Studio</small><strong>Synthesize chiptune sound effects and WAV packs</strong><span class="price">$9.99 · Browser demo + Node CLI</span></span>
+          <span class="arr" aria-hidden="true">→</span>
+        </a></li>
+        <li><a class="card c1" href="./particle-effect-editor/">
+          <span class="file" aria-hidden="true">VFX</span>
+          <span><small>ParticleForge &amp; VFX Studio</small><strong>Generate pixel-art particle VFX sprite sheets</strong><span class="price">$9.99 · Browser demo + Node CLI</span></span>
+          <span class="arr" aria-hidden="true">→</span>
+        </a></li>
+        <li><a class="card c2" href="./dialogue-tree-editor/">
+          <span class="file" aria-hidden="true">DLG</span>
+          <span><small>DialogForge &amp; Quest Studio</small><strong>Write, validate and export RPG dialogue graphs</strong><span class="price">$9.99 · Browser demo + Node CLI</span></span>
+          <span class="arr" aria-hidden="true">→</span>
+        </a></li>
+        <li><a class="card c3" href="./isometric-tile-editor/">
+          <span class="file" aria-hidden="true">ISO</span>
+          <span><small>IsoForge Isometric Studio</small><strong>Paint multi-level 2:1 isometric maps and scenes</strong><span class="price">$12.99 · Browser demo + Node CLI</span></span>
+          <span class="arr" aria-hidden="true">→</span>
+        </a></li>
+      </ul>
+    </section>
+    <section id="offline" class="suite">
+      <h2>Try in the browser, own the offline files</h2>
+      <p>Every tool in this collection includes a live HTML5 demo on its itch.io page so you can test the editor before spending anything. Full editions ship as compact DRM-free ZIP archives you unzip and open locally in a modern browser, with zero accounts and zero network requests.</p>
+      <p>Seven studios are priced at $9.99 USD one-time and IsoForge &amp; Isometric Tile/Building Studio is $12.99 USD one-time. Each guide below documents the exact formats exported for Godot 4, Tiled, Unity, Phaser, PixiJS, Aseprite, Yarn Spinner and Ink, along with the demo limits listed on itch.io.</p>
+    </section>
+  </main>
+  <footer class="wrap"><span>Fabroq · Forge Game-Dev Tools</span><a href="#main">Back to top ↑</a></footer>
+</body>
+</html>

@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'none'; style-src 'self'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Offline RPG Dialogue Tree and Quest Graph Editor</title>
+  <meta name="description" content="Build branching RPG dialogue and quests, catch dead ends and broken links, edit EN/ES/FR strings, and export Godot 4, Unity, Yarn Spinner or Ink offline.">
+  <link rel="canonical" href="https://loaitayem.github.io/forge-gamedev-tools/dialogue-tree-editor/">
+  <link rel="stylesheet" href="../style.css">
+  <script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "DialogForge & Quest Graph Studio",
+  "url": "https://loaitayem.itch.io/dialogforge-quest-studio",
+  "description": "Build branching RPG dialogue and quests, catch dead ends and broken links, edit EN/ES/FR strings, and export Godot 4, Unity, Yarn Spinner or Ink offline.",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Web browser, Windows, macOS, Linux",
+  "offers": {
+    "@type": "Offer",
+    "price": "9.99",
+    "priceCurrency": "USD"
+  }
+}</script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header><nav class="wrap" aria-label="Main">
+    <a class="brand" href="../"><span aria-hidden="true">FG</span>Forge Game-Dev Tools</a>
+    <a href="../#library">All eight tools</a>
+    <a href="../#offline">Offline &amp; pricing</a>
+  </nav></header>
+  <main id="main" class="wrap">
+    <section class="intro">
+      <div class="label"><a href="../">Game-dev guides</a> / DialogForge &amp; Quest Graph Studio</div>
+      <h1>How do I design, validate and export RPG dialogue trees offline?</h1>
+      <p>Wire dialogue nodes, conditional branches, variable mutations and quest updates in DialogForge, playtest choices with live state and step-back history, run structural validation for broken links or trapped loops, manage EN/ES/FR strings, and export to Godot 4, Unity, Yarn Spinner, Ink or playable HTML.</p>
+      <div class="actions">
+        <a class="button" href="https://loaitayem.itch.io/dialogforge-quest-studio" rel="noreferrer">Open DialogForge demo &amp; full edition ($9.99) ↗</a>
+        <a href="#workflow">Step-by-step workflow ↓</a>
+      </div>
+    </section>
+    <div class="layout">
+      <aside aria-label="Worked dialogue graph example">
+        <div class="panel">
+          <h2>Worked example: branching quest to engine loaders</h2>
+          <figure>
+            <figcaption>Graph workflow, validator checks and exports</figcaption>
+            <pre><code>Samples:  Tavern Blacksmith Quest
+          Sci-Fi Airlock Mystery
+          Merchant Haggling Loop
+          Metroidvania Lore Shrine
+
+Checks:   duplicate IDs, broken links,
+          unreachable nodes, dead ends,
+          invalid expressions, undeclared vars,
+          trapped loops, missing localization
+
+Exports:  Godot 4 JSON + GDScript loader
+          Unity JSON + C# data types
+          Yarn Spinner &amp; Ink source
+          CSV / Gettext PO | Playable HTML</code></pre>
+          </figure>
+          <div class="callout">
+            <strong>Offline workspace + Node.js CLI</strong>
+            <p>Unzip dialogforge-studio-v1.0.zip and open index.html in a modern browser. Use the bundled Node.js CLI to validate and export quest graphs from scripts or CI.</p>
+          </div>
+          <ul class="facts">
+            <li><strong>Price:</strong> $9.99 USD one-time (DRM-free)</li>
+            <li><strong>Download:</strong> dialogforge-studio-v1.0.zip (30 kB)</li>
+            <li><strong>Platforms:</strong> HTML5, Windows, macOS, Linux</li>
+            <li><strong>Demo cap:</strong> Up to 8 nodes per project (unlimited in full)</li>
+          </ul>
+        </div>
+      </aside>
+      <article id="workflow">
+        <h2>Why raw JSON and spreadsheets hide broken quest branches</h2>
+        <p>Writing branching RPG conversations directly inside hand-edited JSON files or spreadsheet tabs works for five lines, then falls apart the moment a side quest mutates two flags and branches across three endings. A misspelled variable name, an unreachable dialogue node or a trapped merchant loop often slips past code review until a playtester gets stuck halfway through a scene.</p>
+        <p>DialogForge &amp; Quest Graph Studio combines a visual node graph, a live interactive playtester, a static graph validator and a localization editor in one local workspace that runs offline without an account. Seeing every conditional branch, variable mutation and quest objective update on one canvas lets you trace exactly which player decisions alter downstream state.</p>
+        <p>Checking English, Spanish and French strings next to the graph catches missing translations before text ever leaves your repository, and exporting a standalone playable HTML build lets teammates or writers click through the conversation in any browser without installing Godot or Unity first. When the script is locked, the same project exports engine JSON with loader helpers or standard Yarn Spinner and Ink source files.</p>
+
+        <h2>Step-by-step workflow in DialogForge</h2>
+        <ol>
+          <li>Start from a fresh graph or open one of four included sample projects to see working patterns: Tavern Blacksmith Quest, Sci-Fi Airlock Mystery, Merchant Haggling Loop or Metroidvania Lore Shrine.</li>
+          <li>Drag nodes into position to author dialogue lines, conditional branches, variable mutations, quest objective updates and endings, then wire each player choice directly to its destination node.</li>
+          <li>Switch to the built-in playtester to walk through every path while watching live variables, active quest objectives and path history. Use step back and reset to test alternate conditions without restarting the whole app.</li>
+          <li>Run the graph validator to flag duplicate IDs, broken links, unreachable nodes, dead ends, invalid expressions, undeclared variables, trapped loops and missing localization keys.</li>
+          <li>Edit English, Spanish and French strings inside the localization workspace, then export engine-ready bundles or automate validation and export with the paid edition's Node.js CLI.</li>
+        </ol>
+
+        <h2>Formats and game engines supported</h2>
+        <p>Instead of dumping raw undocumented JSON, DialogForge exports companion helper code for Godot and Unity alongside standard narrative and translation formats.</p>
+        <ul>
+          <li><strong>Godot 4:</strong> Structured dialogue/quest JSON paired with a GDScript loader for engine integration.</li>
+          <li><strong>Unity:</strong> Structured JSON paired with C# data types for deserialization in your project.</li>
+          <li><strong>Narrative scripting formats:</strong> Yarn Spinner source files and Ink source files.</li>
+          <li><strong>Localization pipelines:</strong> Built-in English, Spanish and French string editing with spreadsheet-safe CSV and Gettext <code>.po</code> exports.</li>
+          <li><strong>Playable review build:</strong> Standalone playable HTML file you can open in a browser for narrative review, plus a Node.js CLI for automated validation and export.</li>
+        </ul>
+
+        <h2>What is free in the browser demo</h2>
+        <p>You can build, validate and playtest small conversations directly on the itch.io page before purchasing the full offline studio.</p>
+        <ul>
+          <li>The visual node editor, graph validator and live playtester (with variables, quest state, path history, step back and reset) are included in the browser demo.</li>
+          <li>Demo projects are capped at eight nodes per project, and file exports are locked.</li>
+          <li>The $9.99 download (<code>dialogforge-studio-v1.0.zip</code>) removes the eight-node cap, unlocks all engine, localization and playable HTML exports, and adds the Node.js CLI.</li>
+        </ul>
+      </article>
+    </div>
+    <div class="more">Next guide <a href="../isometric-tile-editor/">Paint multi-level isometric maps for Tiled and Godot →</a></div>
+  </main>
+  <footer class="wrap"><span>Fabroq · Forge Game-Dev Tools</span><a href="#main">Back to top ↑</a></footer>
+</body>
+</html>
