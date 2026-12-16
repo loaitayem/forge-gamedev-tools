@@ -1,11 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync, statSync} from 'node:fs';
+import {createHash} from 'node:crypto';
 
 const root = new URL('../', import.meta.url);
 const read = file => readFileSync(new URL(file, root), 'utf8');
 const base = 'https://loaitayem.github.io/forge-gamedev-tools/';
 const itchBase = 'https://loaitayem.itch.io/';
+const bundleUrls = [
+  'https://itch.io/s/236095/3-tool-indie-pixel-art-studio-bundle',
+  'https://itch.io/s/236681/5-tool-indie-game-dev-studio-bundle',
+];
 
 const guides = [
   ['tilecraft-pbr-tile-editor', 'TileCraft PBR & Retro', 'tilecraft-pbr-retro', '9.99', /seamless PBR.*retro tiles/i],
@@ -22,6 +27,13 @@ const routes = ['', ...guides.map(([slug]) => slug + '/')];
 const page = route => read(route + 'index.html');
 const matches = (html, pattern) => [...html.matchAll(pattern)].map(m => m[1]);
 const stripTags = text => text.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+const tileRoute = 'tilecraft-pbr-tile-editor/';
+const moss = 'assets/02-tiled-3x3.png';
+const panel = 'assets/03-pbr-sheet.png';
+const previews = new Map([
+  ['', ['./' + moss]],
+  [tileRoute, ['../' + moss, '../' + panel]],
+]);
 
 function one(html, pattern) {
   const hits = matches(html, pattern);
@@ -41,14 +53,19 @@ function checkPage(route, allowedExternal) {
   assert.ok(description.trim() && description.length < 160, `description too long (${description.length}): ${description}`);
 
   const policy = one(html, /<meta http-equiv="Content-Security-Policy" content="([^"]+)">/g);
-  for (const rule of ["default-src 'none'", "script-src 'none'", "connect-src 'none'", "style-src 'self'", "form-action 'none'", "object-src 'none'", "base-uri 'none'"]) {
+  for (const rule of ["default-src 'none'", "script-src 'none'", "connect-src 'none'", "style-src 'self'", "img-src 'self'", "form-action 'none'", "object-src 'none'", "base-uri 'none'"]) {
     assert.ok(policy.split('; ').includes(rule), `missing CSP rule: ${rule}`);
   }
 
   // Only inert application/ld+json structured data is permitted on guide pages; zero scripts on root index.
   assert.equal((html.match(/<script\b/gi) || []).length, route ? 1 : 0);
+  // Exempt only the expected local screenshots with fixed dimensions and non-empty alt text.
+  const image = /<img src="([^"]+)" width="1200" height="760" alt="[^"<>\s][^"<>]*">/g;
+  assert.deepEqual(matches(html, image), previews.get(route) ?? []);
+  const remaining = html.replace(image, '');
+  assert.doesNotMatch(remaining, /<img\b/i);
   assert.doesNotMatch(
-    html,
+    remaining,
     /<(?:iframe|form|object|embed|base|style)\b|\s(?:on\w+|src|srcset|style|ping|action)\s*=|javascript:|\bAI\b/i,
     `forbidden markup, inline script, external request, or AI mention in ${route || 'index.html'}`
   );
@@ -74,11 +91,88 @@ function checkPage(route, allowedExternal) {
 }
 
 test('Hub index links to all eight guides with one local stylesheet and no external requests', () => {
-  const {hrefs} = checkPage('', []);
+  const {hrefs} = checkPage('', bundleUrls);
   for (const route of routes.slice(1)) {
+    assert.ok(page(route).includes('href="../#offline"'), 'missing pricing link on ' + route);
     assert.ok(hrefs.includes('./' + route), `missing link to ./${route}`);
   }
   assert.doesNotMatch(read('style.css'), /url\s*\(|@import/i);
+});
+
+test('Both screenshots match the original full-edition PNGs', () => {
+  for (const [path, hash] of [
+    [moss, '7f964cc3e7a6baa5fef8712d7bd4f5b0738282f1df1aeebb5ac5cf91afd6b513'],
+    [panel, '9add68d966972e56ceb356772c1baf0219dd7f93046971f25aa5a28d3f6fce77'],
+  ]) {
+    const png = readFileSync(new URL(path, root));
+    assert.equal(png.readUInt32BE(16), 1200);
+    assert.equal(png.readUInt32BE(20), 760);
+    assert.equal(createHash('sha256').update(png).digest('hex'), hash, path);
+  }
+});
+
+test('Hub shows Mossy Stone before the CLI and consistently names the tool library', () => {
+  const hub = page('');
+  const hero = one(hub, /<section class="hero">([\s\S]+?)<\/section>/g);
+  assert.match(hero, /<a href="\.\/tilecraft-pbr-tile-editor\/">\s*<img [^>]*alt="[^"]*Mossy Stone/);
+  assert.deepEqual(matches(hub, /<a [^>]*href="(?:\.\/)?#library">([^<]+)<\/a>/g), ['All eight tools', 'All eight tools ↓']);
+  assert.ok(hub.indexOf('node cli/tilecraft.mjs') > hub.indexOf('id="library"'));
+});
+
+test('TileCraft distinguishes the free demo and shows two full-size sample links before the workflow', () => {
+  const guide = page(tileRoute);
+  const intro = one(guide, /<section class="intro">([\s\S]+?)<\/section>/g);
+  assert.match(intro, /free in your browser.*full offline edition.*\$9\.99/);
+  assert.ok(intro.includes(itchBase + 'tilecraft-pbr-retro'));
+  const section = one(guide.split('<pre>')[0], /<section class="samples">([\s\S]+?)<\/section>/g);
+  assert.match(section, /full edition/);
+  const figures = matches(section, /<figure class="sample">([\s\S]+?)<\/figure>/g);
+  assert.equal(figures.length, 2);
+  for (const [i, figure] of figures.entries()) {
+    const link = one(figure, /<a href="([^"]+)">\s*<img /g);
+    assert.equal(link, previews.get(tileRoute)[i]);
+    assert.equal(one(figure, /<img src="([^"]+)"/g), link);
+    assert.match(one(figure, /alt="([^"]+)"/g), i ? /Sci-Fi Panel.*normal.*ORM/ : /Mossy Stone.*3 × 3.*seam/);
+    assert.match(figure, /View full size<\/span>\s*<\/a>/);
+    assert.match(one(figure, /<figcaption>([^<]+)<\/figcaption>/g), i ? /albedo.*normal/ : /grid.*seam/);
+  }
+});
+
+const pricing = () => one(page(''), /<section id="offline"[^>]*>([\s\S]+?)<\/section>/g);
+const dollars = cents => '$' + (cents / 100).toFixed(2);
+const single = 999, trioPrice = 2499, fivePrice = 3499;
+
+test('Pricing lists exact bundle contents, links, prices and savings', () => {
+  const section = pricing();
+  const list = one(section, /<ul class="grid offers">([\s\S]+?)<\/ul>/g);
+  const offers = matches(list, /<li>([\s\S]+?)<\/li>/g);
+  const trio = ['TileCraft', 'SpriteSlicer', 'PaletteForge'];
+  const five = [...trio, 'SFXForge', 'MapForge'];
+  const contents = [trio, five];
+  assert.equal(offers.length, 2);
+  for (const [i, offer] of offers.entries()) {
+    const price = [trioPrice, fivePrice][i];
+    assert.equal(one(offer, /<a href="([^"]+)" rel="noreferrer">/g), bundleUrls[i]);
+    assert.ok(one(offer, /<a [^>]*>([^<]+)<\/a>/g).endsWith(dollars(price)));
+    assert.deepEqual(one(offer, /<p>([^<]+)<\/p>/g).split(/, | and /), contents[i]);
+    assert.equal(one(offer, /<strong>Save ([^<]+)<\/strong>/g), dollars(contents[i].length * single - price));
+  }
+  assert.match(section, /ParticleForge, DialogForge and IsoForge are sold separately/);
+  assert.match(section, /Confirm current prices on itch\.io/);
+  assert.deepEqual(matches(page(''), /<span class="price">\$([\d.]+)/g), guides.map(guide => guide[3]));
+});
+
+test('Buying advice covers singles, mixed trios and both four-tool cases', () => {
+  const choices = one(pricing(), /<ul class="choices">([\s\S]+?)<\/ul>/g);
+  const rows = matches(choices, /<li>([\s\S]+?)<\/li>/g).map(stripTags);
+  const totals = [[single, 2 * single], [3 * single], [trioPrice + single, fivePrice, 4 * single], [fivePrice]];
+  assert.deepEqual(rows.map(row => row.match(/\$\d+\.\d{2}/g)), totals.map(group => group.map(dollars)));
+  assert.match(rows[0], /^One or two\. Buy individually/);
+  assert.match(rows[1], /^Three\..*trio if it matches.*any other three, buy separately/);
+  assert.match(rows[2], /^Four\..*trio plus either SFXForge or MapForge.*one cent less.*any other four, the five-tool bundle/);
+  assert.match(rows[3], /^All five\..*five-tool bundle/);
+  assert.equal(fivePrice - (trioPrice + single), 1);
+  assert.ok(fivePrice < 4 * single && fivePrice < trioPrice + 2 * single);
 });
 
 for (const [slug, name, itchSlug, price, problem] of guides) {
@@ -137,4 +231,15 @@ test('Sitemap lists all nine canonical routes and robots.txt points to it', () =
     read('robots.txt').trim(),
     'User-agent: *\nAllow: /forge-gamedev-tools/\nSitemap: https://loaitayem.github.io/forge-gamedev-tools/sitemap.xml'
   );
+});
+
+test('Both TileCraft examples can be copied as complete commands', () => {
+  for (const [route, source] of [['', './raw_textures/brick.png'], [tileRoute, './raw_textures']]) {
+    const example = one(page(route), /<pre><code>(node cli\/tilecraft\.mjs[^<]*)<\/code><\/pre>/g);
+    const parts = example.split(/\s+/).filter(word => word !== '\\');
+    assert.deepEqual(parts.slice(0,6), ['node', 'cli/tilecraft.mjs', '--in', source, '--out', './materials']);
+    assert.equal(parts[parts.indexOf('--seamless') + 1], '0.25');
+    assert.equal(parts[parts.indexOf('--engine') + 1], 'both');
+    assert.equal(parts[parts.indexOf('--retro') + 1], 'pico8');
+  }
 });

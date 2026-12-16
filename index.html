@@ -5,124 +5,115 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'none'; style-src 'self'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <title>Seamless PBR and Retro Tile Editor for Godot and Unity</title>
-  <meta name="description" content="Turn any PNG, JPG or WebP texture into seamless PBR maps, PSX or PICO-8 retro tiles, and Godot 4 or Unity URP material files offline with TileCraft.">
-  <link rel="canonical" href="https://loaitayem.github.io/forge-gamedev-tools/tilecraft-pbr-tile-editor/">
-  <link rel="stylesheet" href="../style.css">
-  <script type="application/ld+json">{
-  "@context": "https://schema.org",
-  "@type": "SoftwareApplication",
-  "name": "TileCraft PBR & Retro",
-  "url": "https://loaitayem.itch.io/tilecraft-pbr-retro",
-  "description": "Turn any PNG, JPG or WebP texture into seamless PBR maps, PSX or PICO-8 retro tiles, and Godot 4 or Unity URP material files offline with TileCraft.",
-  "applicationCategory": "DeveloperApplication",
-  "operatingSystem": "Web browser, Windows, macOS, Linux",
-  "offers": {
-    "@type": "Offer",
-    "price": "9.99",
-    "priceCurrency": "USD"
-  }
-}</script>
+  <title>Offline Game-Dev Tools for Tiles, Sprites, SFX &amp; Maps</title>
+  <meta name="description" content="Eight offline browser and CLI tools for indie game developers: PBR tiles, sprite slicing, palettes, autotile maps, chiptune SFX, VFX, dialogue and isometric.">
+  <link rel="canonical" href="https://loaitayem.github.io/forge-gamedev-tools/">
+  <link rel="stylesheet" href="./style.css">
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <header><nav class="wrap" aria-label="Main">
-    <a class="brand" href="../"><span aria-hidden="true">FG</span>Forge Game-Dev Tools</a>
-    <a href="../#library">All eight tools</a>
-    <a href="../#offline">Offline &amp; pricing</a>
+    <a class="brand" href="./"><span aria-hidden="true">FG</span>Forge Game-Dev Tools</a>
+    <a href="./#library">All eight tools</a>
+    <a href="./#offline">Offline &amp; pricing</a>
   </nav></header>
-  <main id="main" class="wrap tile-guide">
-    <section class="intro">
-      <div class="label"><a href="../">Game-dev guides</a> / TileCraft PBR &amp; Retro</div>
-      <h1>How do I turn a texture into seamless PBR and retro tiles?</h1>
-      <p>Evaluate TileCraft for free in your browser. The full offline edition includes the Studio and Node.js CLI for a one-time payment of $9.99.</p>
-      <div class="actions">
-        <a class="button" href="https://loaitayem.itch.io/tilecraft-pbr-retro" rel="noreferrer">Try the demo on itch.io ↗</a>
-        <a href="#workflow">Step-by-step workflow ↓</a>
+  <main id="main" class="wrap">
+    <section class="hero">
+      <div>
+        <div class="label">Game-dev tool guides / 01–08</div>
+        <h1>Build game assets offline<span>.</span></h1>
+        <p>Make seamless tiles, animate sprites or paint a map. Each guide walks through a project, the files your engine needs and what you can try free in your browser.</p>
+        <a class="button" href="#library">All eight tools ↓</a>
       </div>
+      <figure class="sample">
+        <a href="./tilecraft-pbr-tile-editor/">
+          <img src="./assets/02-tiled-3x3.png" width="1200" height="760" alt="Mossy Stone repeats across a 3 × 3 grid in the full edition of TileCraft.">
+          <span>See how to tile a texture in TileCraft →</span>
+        </a>
+      </figure>
     </section>
-    <section class="samples">
-      <h2>Two built-in samples from the full edition</h2>
-      <div class="grid">
-        <figure class="sample">
-          <a href="../assets/02-tiled-3x3.png">
-            <img src="../assets/02-tiled-3x3.png" width="1200" height="760" alt="TileCraft repeats Mossy Stone on a 3 × 3 grid. The seam error drops from 2624 to 2.">
-            <span>Mossy Stone · View full size</span>
-          </a>
-          <figcaption>Trace the green gaps between stones across the gold grid lines. A break at a line would show up as a seam on a tiled floor.</figcaption>
-        </figure>
-        <figure class="sample">
-          <a href="../assets/03-pbr-sheet.png">
-            <img src="../assets/03-pbr-sheet.png" width="1200" height="760" alt="Sci-Fi Panel shows albedo, normal and roughness above ambient occlusion, height and packed ORM on a six-map sheet.">
-            <span>Sci-Fi Panel · View full size</span>
-          </a>
-          <figcaption>Compare the bolts in the albedo and normal maps. Check that the raised details line up with the panel before importing it into your engine.</figcaption>
-        </figure>
-      </div>
+    <section id="library">
+      <h2>All eight tools</h2>
+      <ul class="grid">
+        <li><a class="card c0" href="./tilecraft-pbr-tile-editor/">
+          <span class="file" aria-hidden="true">PBR</span>
+          <span><small>TileCraft PBR &amp; Retro</small><strong>Turn textures into seamless PBR and retro tiles</strong><span class="price">$9.99 · Browser demo + Node CLI</span></span>
+          <span class="arr" aria-hidden="true">→</span>
+        </a></li>
+        <li><a class="card c1" href="./sprite-sheet-slicer-animation/">
+          <span class="file" aria-hidden="true">SPR</span>
+          <span><small>SpriteSlicer &amp; AnimForge</small><strong>Slice sprite sheets, animate and repack atlases</strong><span class="price">$9.99 · Browser demo + Node CLI</span></span>
+          <span class="arr" aria-hidden="true">→</span>
+        </a></li>
+        <li><a class="card c2" href="./pixel-font-and-palette-maker/">
+          <span class="file" aria-hidden="true">PAL</span>
+          <span><small>PaletteForge &amp; PixelFont</small><strong>Build hue-shifted palettes and bitmap fonts</strong><span class="price">$9.99 · Browser demo + offline page</span></span>
+          <span class="arr" aria-hidden="true">→</span>
+        </a></li>
+        <li><a class="card c3" href="./autotile-map-editor/">
+          <span class="file" aria-hidden="true">MAP</span>
+          <span><small>MapForge &amp; AutoTile Studio</small><strong>Paint 47-tile blob maps and seeded dungeons</strong><span class="price">$9.99 · Browser demo + Node CLI</span></span>
+          <span class="arr" aria-hidden="true">→</span>
+        </a></li>
+        <li><a class="card c0" href="./chiptune-sound-effect-maker/">
+          <span class="file" aria-hidden="true">SFX</span>
+          <span><small>SFXForge &amp; Chiptune Studio</small><strong>Synthesize chiptune sound effects and WAV packs</strong><span class="price">$9.99 · Browser demo + Node CLI</span></span>
+          <span class="arr" aria-hidden="true">→</span>
+        </a></li>
+        <li><a class="card c1" href="./particle-effect-editor/">
+          <span class="file" aria-hidden="true">VFX</span>
+          <span><small>ParticleForge &amp; VFX Studio</small><strong>Generate pixel-art particle VFX sprite sheets</strong><span class="price">$9.99 · Browser demo + Node CLI</span></span>
+          <span class="arr" aria-hidden="true">→</span>
+        </a></li>
+        <li><a class="card c2" href="./dialogue-tree-editor/">
+          <span class="file" aria-hidden="true">DLG</span>
+          <span><small>DialogForge &amp; Quest Studio</small><strong>Write, validate and export RPG dialogue graphs</strong><span class="price">$9.99 · Browser demo + Node CLI</span></span>
+          <span class="arr" aria-hidden="true">→</span>
+        </a></li>
+        <li><a class="card c3" href="./isometric-tile-editor/">
+          <span class="file" aria-hidden="true">ISO</span>
+          <span><small>IsoForge Isometric Studio</small><strong>Paint multi-level 2:1 isometric maps and scenes</strong><span class="price">$12.99 · Browser demo + Node CLI</span></span>
+          <span class="arr" aria-hidden="true">→</span>
+        </a></li>
+      </ul>
     </section>
-    <div class="layout">
-      <aside aria-label="Worked texture pipeline example">
-        <div class="panel">
-          <h2>Worked example: raw photo to engine material</h2>
-          <figure>
-            <figcaption>Batch CLI command (Node.js 20+, zero npm install)</figcaption>
-            <pre><code>node cli/tilecraft.mjs \
-  --in ./raw_textures \
+    <figure class="demo" aria-label="Example TileCraft batch workflow">
+      <figcaption><span>TileCraft</span> Full edition · Node.js 20+</figcaption>
+      <p>In the extracted full edition, save a PNG as <code>raw_textures/brick.png</code>. Run this command from the folder that contains <code>cli</code> in Bash or Zsh.</p>
+      <pre><code>node cli/tilecraft.mjs \
+  --in ./raw_textures/brick.png \
   --out ./materials \
   --seamless 0.25 \
-  --normal-strength 2.5 \
-  --retro pico8 \
-  --retro-res 128 \
-  --engine both</code></pre>
-          </figure>
-          <div class="callout">
-            <strong>Files written per input PNG</strong>
-            <p>Seamless albedo, height, Sobel normal, roughness, toroidal AO, channel-packed ORM PNGs, a reproducible manifest.json, a Godot 4 StandardMaterial3D .tres resource and a Unity URP Lit .mat YAML template.</p>
-          </div>
-          <ul class="facts">
-            <li><strong>Price:</strong> $9.99 USD one-time (DRM-free)</li>
-            <li><strong>Download:</strong> tilecraft-full-v1.0.zip (HTML5 Studio + Node CLI)</li>
-            <li><strong>Platforms:</strong> HTML5, Windows, macOS, Linux</li>
-            <li><strong>License:</strong> Royalty-free personal and commercial game assets</li>
-          </ul>
-        </div>
-      </aside>
-      <article id="workflow">
-        <h2>Why raw photos break on repeating surfaces</h2>
-        <p>A wall photograph or painted stone square looks fine on its own, then turns into an obvious checkerboard grid the moment you repeat it across a floor or corridor. Fixing seams by hand in an image editor takes time, and generating matching normal, roughness, ambient occlusion and channel-packed ORM maps usually means juggling three separate tools before you even wire up a material in your game engine.</p>
-        <p>TileCraft puts the entire tile-making chain in one local HTML5 studio and matching Node.js command-line tool. Every pixel operation runs deterministically on your machine without uploading textures to any server. Because the seamless blend reports a live toroidal wrap-around MSE figure, you can see whether raising the cosine feather margin actually reduces seam contrast instead of guessing by eye.</p>
-        <p>The same workflow works for low-resolution retro materials. Switching on nearest-neighbor downscaling, ordered 4x4 Bayer dithering and exact palette quantization lets you keep a consistent PSX 15-bit, PICO-8, Endesga 32, Game Boy or Grayscale 8 look across an entire level set while still outputting matching PBR maps when your shader supports them.</p>
-
-        <h2>Step-by-step workflow in TileCraft</h2>
-        <ol>
-          <li>Load a PNG, JPG or WebP source image, or start from one of the three built-in procedural samples: Brick Wall, Mossy Stone or Sci-Fi Panel.</li>
-          <li>Remove repeating edges with the two-pass separable minimum-energy offset and cosine feather blend (adjustable from 5% to 45% blend margin) or switch to seamless mirror mode. Watch the live toroidal wrap-around MSE readout alongside the 3x3 tiled preview and optional tile-grid overlay to check seams objectively.</li>
-          <li>Shape the full seamless PBR set in real time: Height map from perceptual luminance (0.2126R + 0.7152G + 0.0722B) with contrast and invert; Normal map using a 3x3 Sobel gradient with toroidal wrap-around sampling, strength from 0.1 to 10.0 and OpenGL (+Y) or DirectX (-Y) orientation; Roughness map with min/max bounds, contrast and invert; Ambient Occlusion via multi-offset toroidal crevice sampling (radius 1 to 16 px, intensity 0 to 4); and a packed ORM texture (R = AO, G = Roughness, B = Metallic, A = 255).</li>
-          <li>Apply the optional retro filter if your project targets low-resolution art: nearest-neighbor downscaling to 64, 128, 256 or 512 px, 4x4 ordered Bayer dithering from 0% to 100%, and exact palette quantization to PSX 15-bit (RGB555), PICO-8 (16 colors), Endesga 32, Game Boy (4 colors) or Grayscale 8.</li>
-          <li>Compare results with the draggable Before/After split, inspect single maps in the PBR Inspector or review everything together in the 6-Map Contact Sheet before exporting.</li>
-        </ol>
-
-        <h2>Formats and game engines supported</h2>
-        <p>Full exports produce clean textures up to 4096x4096 pixels with no watermark, packaged as a 1-click PBR plus ORM ZIP bundle or generated across whole folders through the Node.js 20+ CLI. You can also launch the offline Studio on 127.0.0.1 with <code>node cli/tilecraft.mjs --serve</code>.</p>
-        <ul>
-          <li><strong>Input images:</strong> PNG, JPG and WebP in the Studio; single PNG files or full directories of PNGs in the CLI.</li>
-          <li><strong>Texture maps:</strong> Seamless albedo, height, normal (OpenGL +Y or DirectX -Y), roughness, ambient occlusion and channel-packed ORM PNGs up to 4096x4096 px.</li>
-          <li><strong>Godot 4:</strong> StandardMaterial3D <code>.tres</code> text resource pre-wiring albedo, normal, roughness, AO and ORM metadata.</li>
-          <li><strong>Unity URP:</strong> YAML <code>.mat</code> template targeting Universal Render Pipeline/Lit with matching <code>_BaseMap</code>, <code>_BumpMap</code>, <code>_MetallicGlossMap</code> and <code>_OcclusionMap</code> slots plus import binding comments.</li>
-          <li><strong>Recipe metadata:</strong> <code>manifest.json</code> recording every parameter and output filename for reproducible rebuilds.</li>
-        </ul>
-
-        <h2>What is free in the browser demo</h2>
-        <p>You can test the tile pipeline directly on the itch.io page with no install and no signup. Demo exports are intended for evaluation only; the $9.99 full edition grants a royalty-free license for unlimited personal and commercial games.</p>
-        <ul>
-          <li>Live Before/After split, 3x3 tiled preview and PBR Inspector are included in full.</li>
-          <li>All three built-in procedural samples and custom PNG, JPG or WebP uploads work in the browser.</li>
-          <li>Single-map PNG export works up to 256x256 px with a corner demo badge.</li>
-          <li>Up to 4096x4096 clean PNGs, 1-click PBR + ORM ZIP bundles, Godot 4 <code>.tres</code>, Unity URP <code>.mat</code>, the offline HTML5 Studio and the zero-dependency Node CLI unlock in the $9.99 download.</li>
-        </ul>
-      </article>
-    </div>
-    <div class="more">Next guide <a href="../sprite-sheet-slicer-animation/">Slice sprite sheets and repack atlases without jitter →</a></div>
+  --retro pico8 --engine both</code></pre>
+      <p>Open <code>materials</code> to find the texture maps, a retro tile, a Godot 4 material and a Unity URP material.</p>
+      <a href="./tilecraft-pbr-tile-editor/">See the batch workflow for a whole folder →</a>
+    </figure>
+    <section id="offline" class="suite">
+      <h2>Offline editions and pricing</h2>
+      <p>Try any editor for free on itch.io. A one-time purchase gives you a DRM-free download you can open offline in your browser. Tools cost $9.99 USD each, except IsoForge at $12.99.</p>
+      <h3>Compare bundles on itch.io</h3>
+      <ul class="grid offers">
+        <li>
+          <a href="https://itch.io/s/236095/3-tool-indie-pixel-art-studio-bundle" rel="noreferrer">Pixel art trio · $24.99</a>
+          <p>TileCraft, SpriteSlicer and PaletteForge</p>
+          <strong>Save $4.98</strong> over buying all three separately.
+        </li>
+        <li>
+          <a href="https://itch.io/s/236681/5-tool-indie-game-dev-studio-bundle" rel="noreferrer">Five-tool bundle · $34.99</a>
+          <p>TileCraft, SpriteSlicer, PaletteForge, SFXForge and MapForge</p>
+          <strong>Save $14.96</strong> over buying all five separately.
+        </li>
+      </ul>
+      <h3>Which option costs less?</h3>
+      <p>Count only the five tools above. ParticleForge, DialogForge and IsoForge are sold separately.</p>
+      <ul class="choices">
+        <li><strong>One or two.</strong> Buy individually at $9.99 each or $19.98 for two.</li>
+        <li><strong>Three.</strong> Choose the pixel art trio if it matches your list. For any other three, buy separately for $29.97 total.</li>
+        <li><strong>Four.</strong> The trio plus either SFXForge or MapForge costs $34.98, one cent less than all five. For any other four, the five-tool bundle costs $34.99 versus $39.96 for four singles.</li>
+        <li><strong>All five.</strong> Choose the five-tool bundle at $34.99.</li>
+      </ul>
+      <p>Confirm current prices on itch.io before buying.</p>
+    </section>
   </main>
   <footer class="wrap"><span>Fabroq · Forge Game-Dev Tools</span><a href="#main">Back to top ↑</a></footer>
 </body>

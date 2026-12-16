@@ -31,14 +31,33 @@
     <a href="../#library">All eight tools</a>
     <a href="../#offline">Offline &amp; pricing</a>
   </nav></header>
-  <main id="main" class="wrap">
+  <main id="main" class="wrap tile-guide">
     <section class="intro">
       <div class="label"><a href="../">Game-dev guides</a> / TileCraft PBR &amp; Retro</div>
       <h1>How do I turn a texture into seamless PBR and retro tiles?</h1>
-      <p>Drop a PNG, JPG or WebP photo into TileCraft, dial in the seamless offset blend until the wrap-around seam error drops, tune height, normal, roughness and ambient occlusion maps in the live 3x3 preview, and export ready-to-drop Godot 4 or Unity URP materials offline.</p>
+      <p>Evaluate TileCraft for free in your browser. The full offline edition includes the Studio and Node.js CLI for a one-time payment of $9.99.</p>
       <div class="actions">
-        <a class="button" href="https://loaitayem.itch.io/tilecraft-pbr-retro" rel="noreferrer">Open TileCraft demo &amp; full edition ($9.99) ↗</a>
+        <a class="button" href="https://loaitayem.itch.io/tilecraft-pbr-retro" rel="noreferrer">Try the demo on itch.io ↗</a>
         <a href="#workflow">Step-by-step workflow ↓</a>
+      </div>
+    </section>
+    <section class="samples">
+      <h2>Two built-in samples from the full edition</h2>
+      <div class="grid">
+        <figure class="sample">
+          <a href="../assets/02-tiled-3x3.png">
+            <img src="../assets/02-tiled-3x3.png" width="1200" height="760" alt="TileCraft repeats Mossy Stone on a 3 × 3 grid. The seam error drops from 2624 to 2.">
+            <span>Mossy Stone · View full size</span>
+          </a>
+          <figcaption>Trace the green gaps between stones across the gold grid lines. A break at a line would show up as a seam on a tiled floor.</figcaption>
+        </figure>
+        <figure class="sample">
+          <a href="../assets/03-pbr-sheet.png">
+            <img src="../assets/03-pbr-sheet.png" width="1200" height="760" alt="Sci-Fi Panel shows albedo, normal and roughness above ambient occlusion, height and packed ORM on a six-map sheet.">
+            <span>Sci-Fi Panel · View full size</span>
+          </a>
+          <figcaption>Compare the bolts in the albedo and normal maps. Check that the raised details line up with the panel before importing it into your engine.</figcaption>
+        </figure>
       </div>
     </section>
     <div class="layout">

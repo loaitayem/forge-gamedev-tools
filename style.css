@@ -42,7 +42,7 @@ p { max-width: 70ch; margin-top: .9rem }
 .label, small { color: var(--accent); letter-spacing: .08em; text-transform: uppercase }
 .intro, .hero { padding-block: clamp(2.4rem, 6vw, 4.4rem) }
 .hero, .layout { display: grid; grid-template-columns: 1.35fr 1fr; gap: clamp(2rem, 5.5vw, 4.5rem) }
-.hero { align-items: center }
+.hero { align-items: center; grid-template-columns: 1fr 1.15fr; gap: clamp(1.5rem, 4vw, 3rem); padding-block: clamp(1.5rem, 4vw, 3rem) }
 .hero h1 { font-size: clamp(2.2rem, 5.6vw, 4.3rem); line-height: 1.03 }
 .hero h1 span, .demo b { color: var(--accent) }
 .intro p, .hero p { font-size: 1.08rem; max-width: 58ch }
@@ -53,12 +53,24 @@ p { max-width: 70ch; margin-top: .9rem }
 }
 .button:hover { background: #aaf4da; color: #0b1b15 }
 .demo, .panel, .suite, .card { background: var(--panel); border: 1px solid var(--line); border-radius: .85rem }
-.demo { box-shadow: .75rem .75rem 0 #1d2634; margin: 0 1rem .75rem 0 }
+.demo { box-shadow: .75rem .75rem 0 #1d2634; margin: 2.3rem 1rem .75rem 0 }
 .demo figcaption, .demo a { padding: 1rem 1.4rem; display: flex; justify-content: space-between }
 .demo pre { padding: 1.4rem; font-size: .95rem }
 .demo span, figcaption { color: var(--muted) }
 .demo a, .demo em, .callout strong { color: var(--warm); font-style: normal }
 .demo a:hover { text-decoration: underline }
+.tile-guide .intro { padding-block: clamp(1.2rem, 3vw, 2rem) }
+.tile-guide h1 { max-width: 35ch; font-size: clamp(1.8rem, 4vw, 2.9rem) }
+.tile-guide .intro p { max-width: 72ch }
+.tile-guide .actions { margin-top: 1rem }
+.samples { margin-bottom: 2rem }
+.samples .grid { margin-top: 1rem }
+.sample { min-width: 0; background: var(--panel); border: 1px solid var(--line); border-radius: .85rem }
+.sample a { display: block; border-radius: inherit; font-weight: 650; text-decoration: none }
+.sample img { display: block; width: 100%; height: auto; border-radius: .8rem .8rem 0 0; border-bottom: 1px solid var(--line) }
+.sample span { display: block; padding: .8rem 1rem }
+.sample a:hover span, .sample a:focus-visible span { text-decoration: underline }
+.sample figcaption { padding: 0 1rem 1rem; font: .94rem/1.55 system-ui, sans-serif }
 #library, #workflow { scroll-margin: 1rem }
 .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: .9rem; padding: 0; list-style: none; margin-top: 1.5rem }
 .card {
@@ -99,6 +111,13 @@ article li::marker { color: var(--accent) }
 .more { border-top: 1px solid var(--line); padding-top: 1.5rem; margin-top: 1rem }
 .suite { padding: clamp(1.2rem, 4vw, 2rem); margin-block: 2.3rem }
 .suite p { max-width: 82ch }
+.offers li { border: 1px solid var(--line); border-radius: .6rem; padding: 1rem }
+.offers a { font-weight: 700 }
+.offers p { margin: .5rem 0; color: var(--text) }
+.offers strong { color: var(--warm) }
+.choices { max-width: 82ch; padding-left: 1.25rem }
+.choices li { margin-block: .4rem }
+.choices strong { color: var(--text) }
 footer { justify-content: space-between; border-top: 1px solid var(--line) }
 @media (max-width: 52rem) {
   .grid, .hero, .layout { grid-template-columns: 1fr }
@@ -113,3 +132,6 @@ footer { justify-content: space-between; border-top: 1px solid var(--line) }
   .actions { align-items: flex-start; flex-direction: column }
   .intro p, .hero p { font-size: 1rem }
 }
+
+.demo p { padding-inline: 1.4rem; max-width: 72ch; overflow-wrap: anywhere }
+.demo figcaption { flex-wrap: wrap; gap: .4rem }
