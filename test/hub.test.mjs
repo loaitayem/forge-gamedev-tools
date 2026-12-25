@@ -1,3 +1,4 @@
+/* (c) 2026 FABROQ LLC. Terms of use: https://loaitayem.github.io/fabroq-free-tools/terms/ */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync, statSync} from 'node:fs';
@@ -41,8 +42,16 @@ function one(html, pattern) {
   return hits[0];
 }
 
-function checkPage(route, allowedExternal) {
+// Every page ends with the owner line and the link to the terms of use; the hub also shows the Fabroq logo.
+const terms = 'https://loaitayem.github.io/fabroq-free-tools/terms/';
+const ownerLine = `<span>© 2026 FABROQ LLC. <a href="${terms}">Terms of use</a></span></footer>`;
+const logo = '<a href="https://fabroq.com" rel="noopener"><img src="./fabroq-logo.png" alt="Fabroq" width="28" height="28" align="middle"></a>';
+
+function checkPage(route, ownExternal) {
   const html = page(route);
+  assert.equal(html.split(ownerLine).length, 2, `owner line in ${route || 'index.html'}`);
+  assert.equal(html.split(logo).length, route ? 1 : 2, `logo in ${route || 'index.html'}`);
+  const allowedExternal = [...ownExternal, ...(route ? [] : ['https://fabroq.com']), terms];
   assert.equal(one(html, /<link rel="canonical" href="([^"]+)">/g), base + route);
   assert.equal(one(html, /<link rel="stylesheet" href="([^"]+)">/g), (route ? '../' : './') + 'style.css');
   assert.equal(html.match(/<h1\b/gi)?.length, 1);
@@ -62,7 +71,7 @@ function checkPage(route, allowedExternal) {
   // Exempt only the expected local screenshots with fixed dimensions and non-empty alt text.
   const image = /<img src="([^"]+)" width="1200" height="760" alt="[^"<>\s][^"<>]*">/g;
   assert.deepEqual(matches(html, image), previews.get(route) ?? []);
-  const remaining = html.replace(image, '');
+  const remaining = html.replace(image, '').replace(logo, '');
   assert.doesNotMatch(remaining, /<img\b/i);
   assert.doesNotMatch(
     remaining,
@@ -74,7 +83,8 @@ function checkPage(route, allowedExternal) {
   assert.equal(hrefs.length, (html.match(/<a\b/gi) || []).length);
   const externalHrefs = hrefs.filter(link => /^https?:\/\//i.test(link));
   assert.deepEqual(externalHrefs, allowedExternal);
-  assert.equal((html.match(/\shref\s*=/gi) || []).length, hrefs.length + 2);
+  assert.equal((html.match(/\shref\s*=/gi) || []).length, hrefs.length + (html.match(/<link\b/gi) || []).length);
+  assert.ok(matches(html, /<link rel="([^"]+)"/g).every(rel => ['canonical', 'stylesheet', 'icon'].includes(rel)));
 
   for (const link of [...hrefs, ...matches(html, /<link\b[^>]*\shref="([^"]+)"/gi)]) {
     if (allowedExternal.includes(link)) continue;
