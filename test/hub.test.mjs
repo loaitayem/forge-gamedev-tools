@@ -24,7 +24,13 @@ const guides = [
   ['isometric-tile-editor', 'IsoForge & Isometric Tile/Building Studio', 'isoforge-isometric-studio', '12.99', /multi-level isometric maps/i],
 ];
 
-const routes = ['', ...guides.map(([slug]) => slug + '/')];
+// LoopForge has its demo on our own site and its shop at Polar, and its page plays five songs.
+const musicRoute = 'looping-game-music-maker/';
+const musicDemo = 'https://loaitayem.github.io/fabroq-free-tools/loopforge/';
+const musicShop = 'https://buy.polar.sh/polar_cl_6o9BGDDPjp6awoWeusjw5s0YyViMPooBs8Lj13eCyLI';
+const songs = [['overworld', 144], ['boss_battle', 172], ['dungeon', 84], ['village', 100], ['shop', 126]];
+
+const routes = ['', ...guides.map(([slug]) => slug + '/'), musicRoute];
 const page = route => read(route + 'index.html');
 const matches = (html, pattern) => [...html.matchAll(pattern)].map(m => m[1]);
 const stripTags = text => text.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
@@ -71,7 +77,12 @@ function checkPage(route, ownExternal) {
   // Exempt only the expected local screenshots with fixed dimensions and non-empty alt text.
   const image = /<img src="([^"]+)" width="1200" height="760" alt="[^"<>\s][^"<>]*">/g;
   assert.deepEqual(matches(html, image), previews.get(route) ?? []);
-  const remaining = html.replace(image, '').replace(logo, '');
+  // Exempt only the five songs of the music page, each a local file.
+  const player = /<audio controls loop preload="(?:none|metadata)" src="\.\/([a-z_]+)\.wav" aria-label="[^"<>]+"><\/audio>/g;
+  assert.deepEqual(matches(html, player), route === musicRoute ? songs.map(([id]) => id) : []);
+  assert.equal(policy.split('; ').includes("media-src 'self'"), route === musicRoute, 'only the music page may play sound');
+  const remaining = html.replace(image, '').replace(player, '').replace(logo, '');
+  assert.doesNotMatch(remaining, /<(?:audio|video|source)\b/i);
   assert.doesNotMatch(remaining, /<img\b/i);
   assert.doesNotMatch(
     remaining,
@@ -218,7 +229,41 @@ for (const [slug, name, itchSlug, price, problem] of guides) {
   });
 }
 
-test('Unique titles, descriptions and explanatory paragraphs across all eight guides', () => {
+test('LoopForge: songs before everything else, honest offer, metadata and local links', () => {
+  const {html, description} = checkPage(musicRoute, [musicDemo, musicShop]);
+  assert.equal(one(html, /<h1>(.+?)<\/h1>/g), 'How do I make looping <span class="keep">8-bit</span> music for my game?');
+  const data = JSON.parse(one(html, /<script type="application\/ld\+json">([\s\S]+?)<\/script>/g));
+  assert.equal(data['@type'], 'SoftwareApplication');
+  assert.equal(data.description, description);
+  assert.equal(data.url, musicDemo);
+  assert.equal(data.offers.price, '9.99');
+  // The visitor meets sound first, then the demo, then the price.
+  const order = ['<audio', musicDemo + '">', musicShop].map(part => html.indexOf(part, html.indexOf('<h1>')));
+  assert.ok(order[0] > 0 && order[0] < order[1] && order[1] < order[2], String(order));
+  const intro = one(html, /<section class="intro">([\s\S]+?)<\/section>/g);
+  const article = one(html, /<article\b[^>]*>([\s\S]+?)<\/article>/g);
+  const words = [...matches(intro, /<p>([\s\S]+?)<\/p>/g), ...matches(article, /<p>([\s\S]+?)<\/p>/g)].map(stripTags).join(' ').split(/\s+/).length;
+  assert.ok(words >= 250, `expected >= 250 words of paragraph prose, got ${words}`);
+  assert.match(article, /It does not save files/);
+  assert.ok(page('').includes('href="./' + musicRoute + '"'));
+});
+
+test('The five songs are whole WAV files whose end meets their beginning', () => {
+  for (const [id, bpm] of songs) {
+    const wav = readFileSync(new URL(musicRoute + id + '.wav', root));
+    assert.equal(wav.toString('latin1', 0, 4) + wav.toString('latin1', 8, 12), 'RIFFWAVE', id);
+    assert.equal(wav.readUInt32LE(4) + 8, wav.length, id);
+    assert.deepEqual([wav.readUInt16LE(20), wav.readUInt16LE(22), wav.readUInt32LE(24), wav.readUInt16LE(34)], [1, 1, 22050, 16], id);
+    const at = wav.indexOf('data', 12, 'latin1'), bytes = wav.readUInt32LE(at + 4), first = at + 8;
+    assert.equal(first + bytes, wav.length, id);
+    const bars = bytes / 2 / 22050 / (240 / bpm);
+    assert.ok(Math.abs(bars - Math.round(bars)) < 0.001 && bars >= 1, `${id}: ${bars} bars`);
+    assert.ok(Math.abs(wav.readInt16LE(first) - wav.readInt16LE(first + bytes - 2)) < 200, `${id}: the loop would click`);
+    assert.ok(page(musicRoute).includes(`${bpm} BPM`), id);
+  }
+});
+
+test('Unique titles, descriptions and explanatory paragraphs across all nine guides', () => {
   const seen = new Set();
   for (const route of routes.slice(1)) {
     const html = page(route);
@@ -234,7 +279,7 @@ test('Unique titles, descriptions and explanatory paragraphs across all eight gu
   }
 });
 
-test('Sitemap lists all nine canonical routes and robots.txt points to it', () => {
+test('Sitemap lists all ten canonical routes and robots.txt points to it', () => {
   const urls = matches(read('sitemap.xml'), /<loc>([^<]+)<\/loc>/g);
   assert.deepEqual(urls.sort(), routes.map(route => base + route).sort());
   assert.equal(
