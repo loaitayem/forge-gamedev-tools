@@ -100,7 +100,7 @@ export function findFrames(img, { cols = 0, rows = 0, strength, gaps, keep = fal
   });
   // what is drawn (not the background) and was copied into no frame
   // found by themselves: a gap nearly twice as wide as usual may be an empty cell on purpose; the numbers of the frames behind such gaps
-  const wide = []; if (!grid) for (const r of new Set(groups.map((g) => g.row))) { const l = groups.map((g, i) => ({ i, mid: g.x0 + g.x1, row: g.row })).filter((g) => g.row === r), d = l.slice(1).map((g, k) => g.mid - l[k].mid); if (d.length > 1) d.forEach((v, k) => { if (v > 1.7 * median(d)) wide.push(l[k + 1].i + 1); }); }
+  const wide = []; if (!grid) for (const r of new Set(groups.map((g) => g.row))) { const l = groups.map((g, i) => ({ i, mid: g.x0 + g.x1, row: g.row })).filter((g) => g.row === r), d = l.slice(1).map((g, k) => g.mid - l[k].mid); if (d.length > 1) d.forEach((v, k) => { if (v > 1.7 * [...d].sort((a, b) => a - b)[(d.length - 1) >> 1]) wide.push(l[k + 1].i + 1); }); }
   let lost = 0; for (let p = 0; p < w * h; p++) if (!copied[p] && img.data[p * 4 + 3] && (!keys.length || on[p])) lost++;
   return { frames, wide, joined: groups.flatMap((g, i) => (g.joined ? [i + 1] : [])), lost, pale: keep ? 0 : pale, noisy: noisy && !keep, cols, rows, specks, cut, cleared: keys.length > 0 && !keep, back };
 }
@@ -196,4 +196,25 @@ export function zip(files, when = new Date()) {
     list.push(head(0x02014b50, [[2, 20], [2, 20], ...same, [2, 0], [2, 0], [2, 0], [4, 0], [4, at]]), n); const h = head(0x04034b50, [[2, 20], ...same]); out.push(h, n, data); at += h.length + n.length + data.length;
   }
   const size = list.reduce((n, p) => n + p.length, 0); return [...out, ...list, head(0x06054b50, [[2, 0], [2, 0], [2, files.length], [2, files.length], [4, size], [4, at], [2, 0]])];
+}
+
+/** What a person did to single frames, carried over when the frames are looked for again. store: { last: { frames, skip, nudge, picked } }, filled before each new look.
+ *  With columns and rows an edit belongs to its cell and waits there while the cell is empty. Without them the edits are kept only when every drawing is plainly the one it was;
+ *  otherwise they are undone together (undone: true), and none ever goes to another drawing. */
+export function carry(store, frames, byCell) {
+  const skip = new Set(), nudge = {}, last = store.last, name = (f) => f.row + ' × ' + f.col, moved = (n) => !!n && !!(n[0] || n[1]); let picked = -1, undone = false;
+  if (byCell) {
+    const cells = (store.cells ||= new Map()); if (last) { last.frames.forEach((f, i) => { if (last.skip.has(i) || moved(last.nudge[i])) cells.set(name(f), { skip: last.skip.has(i), nudge: last.nudge[i] }); else cells.delete(name(f)); if (store.pick === name(f)) store.pick = null; }); if (last.picked >= 0) store.pick = name(last.frames[last.picked]); store.last = null; }
+    frames.forEach((f, i) => { const e = cells.get(name(f)); if (e?.skip) skip.add(i); if (e?.nudge) nudge[i] = e.nudge; if (store.pick === name(f)) picked = i; });
+  } else if (last && frames.length) {
+    const to = sameDrawings(last.frames, frames); store.last = null;
+    if (to) to.forEach((j, i) => { if (last.skip.has(i)) skip.add(j); if (last.nudge[i]) nudge[j] = last.nudge[i]; if (last.picked === i) picked = j; }); else undone = last.skip.size > 0 || Object.values(last.nudge).some(moved);
+  }
+  return { skip, nudge, picked, undone };
+}
+/** For each old frame the number of the new one, or null unless all of them pair off: more than half of the ink of both together is common, and nothing is left over. */
+function sameDrawings(a, b) {
+  if (a.length !== b.length) return null; const ink = (f) => { let n = 0; for (let p = 3; p < f.data.length; p += 4) if (f.data[p]) n++; return n; }, inkB = b.map(ink), to = [];
+  for (const f of a) { const mine = ink(f), fit = b.flatMap((g, j) => { const x0 = Math.max(f.x, g.x), x1 = Math.min(f.x + f.width, g.x + g.width), y0 = Math.max(f.y, g.y), y1 = Math.min(f.y + f.height, g.y + g.height); let common = 0; for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (f.data[((y - f.y) * f.width + x - f.x) * 4 + 3] && g.data[((y - g.y) * g.width + x - g.x) * 4 + 3]) common++; return common * 3 > mine + inkB[j] ? [j] : []; }); if (fit.length !== 1 || to.includes(fit[0])) return null; to.push(fit[0]); }
+  return to;
 }
