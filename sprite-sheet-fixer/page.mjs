@@ -9,17 +9,20 @@ const num = (id, top) => Math.max(0, Math.min(top, Math.floor(Number($(id).value
 /** The columns and rows in the two boxes. They count only after “Use this grid”; until then the page shows what they would do. */
 const asked = () => { let cols = num('cols', 64), rows = num('rows', 64); if (cols || rows) { cols ||= 1; rows ||= 1; } return { cols, rows }; };
 const word = (g) => (g.cols ? g.cols + ' × ' + g.rows : ''), look = (g) => findFrames(img, { ...g, strength: num('strength', 90), gaps: $('gaps').checked, keep: $('keep').checked });
-const mine = () => (found ? { frames: found.frames, back: found.back, skip, nudge, picked } : null), list = (l, one) => `${l.length === 1 ? one : one + 's'} ${l.length > 1 ? l.slice(0, -1).join(', ') + ' and ' + l.at(-1) : l[0]}`;
+const mine = () => (found ? { frames: found.frames, back: found.back, skip, nudge, picked, on: view ? view.index : -1 } : null), list = (l, one) => `${l.length === 1 ? one : one + 's'} ${l.length > 1 ? l.slice(0, -1).join(', ') + ' and ' + l.at(-1) : l[0]}`;
 
 /** From the picture to the repaired sheet. find: look for the frames again; otherwise only their places change. */
 function work(find) {
   if (!img) return; find ||= !found; // after a sheet that was too large the frames are looked for again
+  let on = -1;
   try {
-    if (find) { const last = mine(); if (last) edits.last = last; found = look(grid); ({ skip, nudge, picked, lost } = carry(edits, found.frames, word(grid), found.back)); }
-    finish(find);
-  } catch (e) { const last = mine(); if (last) edits.last = last; found = plan = out = null; show(); say(e instanceof RangeError ? TOO_LARGE : 'This picture could not be worked on. Please try another one.', true); }
+    if (find) { const last = mine(); if (last) edits.last = last; found = look(grid); ({ skip, nudge, picked, on, lost } = carry(edits, found.frames, word(grid), found.back)); }
+    finish(find); if (find) stand(picked >= 0 && !skip.has(picked) ? picked : on);
+  } catch (e) { const last = mine(); if (last) edits.last = find ? { ...last, on } : last; found = plan = out = null; show(); say(e instanceof RangeError ? TOO_LARGE : 'This picture could not be worked on. Please try another one.', true); }
   note(); if (find) preview();
 }
+/** The picture stays on the drawing that was in it, also when its number has changed. */
+function stand(i) { if (!found?.frames[i]) return; $('row').value = found.frames[i].row; const n = shown().findIndex((c) => c.index === i); if (n >= 0) tick = n; paint(); }
 function finish(find) {
   hint = null;
   if (!found.frames.length) { const gone = found.pale ? ` Clearing the background also removed ${many(found.pale, 'pixel')} that ${found.pale === 1 ? 'was' : 'were'} very faint or close to the background colour.` : ''; found = plan = out = null; show(); return say('We couldn’t find any frames.' + gone + ' A transparent or solid-colour background works best. Try adjusting the Background slider, or enter the number of columns and rows.', true); }
@@ -45,13 +48,13 @@ function finish(find) {
 const LOOKS = ['strength', 'gaps', 'keep'], PLACES = ['hold', 'height', 'pad'], read = (id) => ($(id).type === 'checkbox' ? $(id).checked : $(id).value);
 const same = (a, b) => JSON.stringify([a.grid, a.set, [...a.skip].sort(), Object.entries(a.nudge).filter(([, n]) => n[0] || n[1])]) === JSON.stringify([b.grid, b.set, [...b.skip].sort(), Object.entries(b.nudge).filter(([, n]) => n[0] || n[1])]);
 function note(fresh = false) {
-  const s = { grid: { ...grid }, set: Object.fromEntries([...LOOKS, ...PLACES].map((id) => [id, read(id)])), skip: new Set(skip), nudge: structuredClone(nudge), picked, cells: new Map(edits.cells), pick: edits.pick, last: found ? null : edits.last, own: edits.grid }; // last: edits that wait while no frame is found, shared by those steps and not copied; own: the grid they were made in
+  const s = { grid: { ...grid }, set: Object.fromEntries([...LOOKS, ...PLACES].map((id) => [id, read(id)])), skip: new Set(skip), nudge: structuredClone(nudge), picked, cells: new Map(edits.cells), pick: edits.pick, last: found ? null : edits.last, own: edits.grid, off: edits.off }; // last: edits that wait while no frame is found, shared by those steps and not copied; own: the grid they were made in
   if (fresh) past = []; else if (now && !same(now, s)) { past.push(now); if (past.length > 100) past.shift(); } now = s; $('undo').disabled = !past.length || opening; if (trial) tell();
 }
 function undo() {
   const s = past.pop(); if (!s || opening) return; letGo?.();
   for (const [id, v] of Object.entries(s.set)) if ($(id).type === 'checkbox') $(id).checked = v; else $(id).value = v;
-  grid = { ...s.grid }; $('cols').value = grid.cols || ''; $('rows').value = grid.rows || ''; lost = []; edits = { grid: s.own, cells: new Map(s.cells), pick: s.pick, last: s.last }; now = null; trial = null;
+  grid = { ...s.grid }; $('cols').value = grid.cols || ''; $('rows').value = grid.rows || ''; lost = []; edits = { grid: s.own, off: s.off, cells: new Map(s.cells), pick: s.pick, last: s.last }; now = null; trial = null;
   try { found = look(grid); skip = new Set(s.skip); nudge = structuredClone(s.nudge); picked = s.picked; finish(true); if (found) $('say').textContent = 'The last change was undone. ' + $('say').textContent; } catch { const last = mine(); if (last) edits.last = last; found = plan = out = null; show(); say(TOO_LARGE, true); }
   note(); preview(); if (found && picked >= 0 && !skip.has(picked)) goTo(picked);
 }
@@ -79,11 +82,12 @@ function tell() {
   const { grid: g, found: f } = trial, box = $('mapsay'), last = mine() || edits.last; trial.lost = last ? carry({ ...edits, cells: new Map(edits.cells), last }, f.frames, word(g), f.back).lost : null;
   if (!g.cols) { box.textContent = `Without a grid the page finds ${many(f.frames.length, 'frame')}, as shown.${harm(g)} Nothing changes until you choose “Find the frames automatically”.`; return; }
   const w = img.width / g.cols, h = img.height / g.rows, blanks = f.frames.filter((r) => r.blank).length, short = (v) => String(Math.round(v * 10) / 10);
-  box.textContent = `${many(g.cols, 'column')} and ${many(g.rows, 'row')}: each cell is ${short(w)} × ${short(h)} pixels.${w % 1 || h % 1 ? ' Cells are usually whole pixels, so please check the numbers.' : ''}${blanks ? ` ${many(blanks, 'empty cell')}, marked with a cross, ${blanks === 1 ? 'stays' : 'stay'} in the animation.` : ''}${f.cut ? ` ${many(f.cut, 'line cuts', 'lines cut')} through a drawing, shown as ${f.cut === 1 ? 'a dashed line' : 'dashed lines'}.` : ''}${harm(g)} Nothing changes until you choose “Use this grid”.`;
+  box.textContent = `${many(g.cols, 'column')} and ${many(g.rows, 'row')}: each cell is ${short(w)} × ${short(h)} pixels.${w % 1 || h % 1 ? ' Cells are usually whole pixels, so please check the numbers.' : ''}${blanks ? ` ${many(blanks, 'empty cell')}, marked with a cross, ${blanks === 1 ? 'stays' : 'stay'} in the animation.` : ''}${f.cut ? ` ${many(f.cut, 'line cuts', 'lines cut')} through a drawing, shown as ${f.cut === 1 ? 'a dashed line' : 'dashed lines'}.` : ''}${harm(g)} Choose “Use this grid” or press Enter to apply it.`;
 }
 /** What the grid on show would do to the changes a person made to single frames. */
-function harm(g) { const l = trial?.lost, any = [...skip].length || Object.values(nudge).some((n) => n[0] || n[1]) || edits.cells?.size; if (!l || (!any && !l.length)) return ''; const told = l.filter(Boolean); return !l.length ? g.cols ? ' This grid keeps your frame edits.' : ' Your frame edits stay.' : told.length ? ` It would undo your changes to ${list(told, 'frame')}.` : ' It would undo a change to a frame that is hidden now.'; }
-function useGrid() { if (!img || opening) return; const g = asked(); $('cols').value = g.cols || ''; $('rows').value = g.rows || ''; if (word(g) === word(grid)) return; grid = g; work(true); }
+function harm(g) { const l = trial?.lost, any = [...skip].length || Object.values(nudge).some((n) => n[0] || n[1]) || edits.cells?.size || edits.off?.length; if (!l || (!any && !l.length)) return ''; const told = l.filter(Boolean); return !l.length ? g.cols ? ' This grid keeps your frame edits.' : ' Your frame edits stay.' : told.length ? ` It would undo your changes to ${list(told, 'frame')}.` : ' It would undo a change to a frame that is hidden now.'; }
+/** A grid that would undo changes is shown with its warning first, however quickly it is asked for; the next press uses it. */
+function useGrid() { if (!img || opening) return; const g = asked(); $('cols').value = g.cols || ''; $('rows').value = g.rows || ''; if (word(g) === word(grid)) return preview(); if (!trial || word(trial.grid) !== word(g)) { preview(); if (trial?.lost?.length) return; } grid = g; work(true); }
 function place() {
   plan = layOut(found, at, { pad: num('pad', 64), skip, nudge }); out = plan ? canvasOf(draw(found, plan)) : null; show();
 }
@@ -146,21 +150,21 @@ addEventListener('drop', (e) => { const f = e.dataTransfer?.files[0]; $('drop').
 addEventListener('paste', (e) => { const f = [...(e.clipboardData?.files || [])].find((x) => x.type.startsWith('image/')); if (f) take(f, 'pasted-sheet'); });
 for (const id of LOOKS) $(id).addEventListener('change', () => work(true));
 for (const id of PLACES) $(id).addEventListener('change', () => work(false));
-for (const id of ['cols', 'rows']) { $(id).addEventListener('input', () => { clearTimeout(wait); wait = setTimeout(preview, 200); }); $(id).addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); useGrid(); } }); }
+for (const id of ['cols', 'rows']) { $(id).addEventListener('input', () => { clearTimeout(wait); trial = null; $('mapsay').textContent = ''; $('use').disabled = !img || opening || word(asked()) === word(grid); wait = setTimeout(preview, 200); }); $(id).addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); useGrid(); } }); }
 $('use').addEventListener('click', useGrid); $('undo').addEventListener('click', undo);
 $('try').addEventListener('click', () => { if (!hint) return; $('cols').value = hint.cols; $('rows').value = hint.rows; preview(); $('map').scrollIntoView({ block: 'center' }); $('use').focus({ preventScroll: true }); });
 addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'z' && !(e.target.matches?.('input[type=number]')) && past.length) { e.preventDefault(); undo(); } });
 $('row').addEventListener('change', () => { tick = 0; last = null; owed = 0; follow(); });
 $('fps').addEventListener('input', () => { $('fpsout').textContent = $('fps').value; });
 const setPlay = (on) => { if (on) letGo?.(); playing = on; last = null; owed = 0; $('play').textContent = on ? 'Pause' : 'Play'; paint(); };
-$('play').addEventListener('click', () => setPlay(!playing)); $('back').addEventListener('click', () => { setPlay(false); tick--; follow(); }); $('on').addEventListener('click', () => { setPlay(false); tick++; follow(); });
+$('play').addEventListener('click', () => { setPlay(!playing); if (!playing) follow(); }); $('back').addEventListener('click', () => { setPlay(false); tick--; follow(); }); $('on').addEventListener('click', () => { setPlay(false); tick++; follow(); });
 $('sheet').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; edits.pick = null; picked = Number(b.dataset.i) === picked ? -1 : Number(b.dataset.i); if (picked >= 0) goTo(picked); chose(); show(); $('sheet').querySelector(`[data-i="${b.dataset.i}"]`)?.focus(); });
 for (const m of document.querySelectorAll('[data-move]')) m.addEventListener('click', () => { goTo(picked); shift(picked, ...m.dataset.move.split(',').map(Number)); });
 // Drag the figure in the preview: a mouse stops the animation by itself; a finger drags only when it stands still, so that the page can be scrolled.
 // Only the pointer that began a drag moves or ends it. Any other control, or another picture, drops it before it does its own work.
 for (const type of ['click', 'input', 'change']) addEventListener(type, (e) => { if (e.target !== $('after')) letGo?.(); }, true);
 $('after').addEventListener('pointerdown', (e) => {
-  if (letGo || e.button || !view || (e.pointerType !== 'mouse' && playing)) return; e.preventDefault(); if (playing) setPlay(false);
+  if (letGo || e.button || !view || (e.pointerType !== 'mouse' && playing)) return; e.preventDefault(); if (playing) { setPlay(false); follow(); }
   if (found.frames[view.index].blank) { picked = view.index; chose(); return show(); } // nothing to move in an empty cell
   const c = $('after'), from = view, whose = found, step = c.width / c.getBoundingClientRect().width / from.scale, x = e.clientX, y = e.clientY, hear = new AbortController(), on = (type, act) => c.addEventListener(type, (q) => { if (q.pointerId === e.pointerId) act(q); }, { signal: hear.signal });
   const end = (keep) => { const d = drag; hear.abort(); drag = letGo = null; if (!keep || found !== whose) return paint(); picked = from.index; chose(); if (d.x || d.y) shift(picked, d.x, d.y); else show(); };

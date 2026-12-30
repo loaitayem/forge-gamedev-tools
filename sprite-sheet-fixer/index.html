@@ -5,6 +5,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex">
   <title>Free Sprite Sheet Fixer: Line Up Uneven Animation Frames</title>
   <meta name="description" content="Drop in an uneven sprite sheet. Compare the aligned frames with the original, then save a sheet with equal-sized cells. Free, and nothing is uploaded.">
   <link rel="canonical" href="https://loaitayem.github.io/forge-gamedev-tools/sprite-sheet-fixer/">
@@ -52,7 +53,7 @@
         <label>Align side to side by <select id="hold"><option value="body">the body</option><option value="mass">the centre of the visible pixels</option><option value="middle">the middle of each picture</option></select></label>
         <label>Align up and down by <select id="height"><option value="feet">putting the feet on one line</option><option value="keep">keeping the jumps</option><option value="body">keeping the body level, for wide strides</option><option value="middle">centring the whole drawing</option></select></label>
         <label>Space around each frame, in pixels <input id="pad" type="number" min="0" max="64" value="2"></label>
-        <p class="hint">To keep the body level, also choose “the body” for side-to-side alignment. A soft, see-through shadow does not count as feet.</p>
+        <p class="hint">To keep the body level, also choose “the body” for side-to-side alignment. If a shadow makes your character bob, try keeping the body level.</p>
       </fieldset>
       <fieldset>
         <legend>If the page finds the wrong frames</legend>

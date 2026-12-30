@@ -284,9 +284,10 @@ test('Every page has the site icon', () => {
   for (const route of ['', ...readdirSync(root, { withFileTypes: true }).filter(d => d.isDirectory() && existsSync(new URL(d.name + '/index.html', root))).map(d => d.name + '/')]) assert.match(page(route), /<link rel="icon" type="image\/png" href="\.{1,2}\/fabroq-logo\.png">/, route);
 });
 
-test('Sitemap lists all eleven canonical routes and robots.txt points to it', () => {
+test('Sitemap lists the canonical routes, robots.txt points to it, and the sprite sheet fixer rests outside of search', () => {
+  assert.match(page('sprite-sheet-fixer/'), /<meta name="robots" content="noindex">/);
   const urls = matches(read('sitemap.xml'), /<loc>([^<]+)<\/loc>/g);
-  assert.deepEqual(urls.sort(), [...routes, 'sprite-sheet-fixer/'].map(route => base + route).sort());
+  assert.deepEqual(urls.sort(), routes.map(route => base + route).sort());
   assert.equal(
     read('robots.txt').trim(),
     'User-agent: *\nAllow: /forge-gamedev-tools/\nSitemap: https://loaitayem.github.io/forge-gamedev-tools/sitemap.xml'
