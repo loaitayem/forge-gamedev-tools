@@ -149,9 +149,10 @@ export function anchors(frames, { hold = 'body', height = 'feet' } = {}) {
 export function layOut(found, at, { pad = 2, skip = new Set(), nudge = {} } = {}) {
   const kept = found.frames.map((f, i) => ({ f, i, dx: nudge[i]?.[0] || 0, dy: nudge[i]?.[1] || 0 })).filter((k) => !skip.has(k.i)); if (!kept.length) return null;
   const half = Math.max(1, ...kept.map(({ f, i, dx }) => Math.max(at[i].ax - dx, f.width - at[i].ax + dx))) + pad, up = Math.max(...kept.map(({ i, dy }) => at[i].ay - dy)), down = Math.max(...kept.map(({ f, i, dy }) => f.height - at[i].ay + dy));
-  const cw = 2 * half, ch = Math.max(1, up + down) + 2 * pad, rowsIn = [...new Set(kept.map((k) => k.f.row))], next = new Map(), cells = [];
-  for (const k of kept) { const row = rowsIn.indexOf(k.f.row), col = next.get(row) || 0; next.set(row, col + 1); cells.push({ index: k.i, row, col, x: half - at[k.i].ax + k.dx, y: pad + up - at[k.i].ay + k.dy }); }
-  return { cw, ch, cols: Math.max(...next.values()), rows: rowsIn.length, cells };
+  // an even height too: a drawing whose middle falls between two pixels is shown blurred by engines that centre it
+  const tall = Math.max(1, up + down), top = pad + (tall & 1), cw = 2 * half, ch = tall + top + pad, rowsIn = [...new Set(kept.map((k) => k.f.row))], next = new Map(), cells = [];
+  for (const k of kept) { const row = rowsIn.indexOf(k.f.row), col = next.get(row) || 0; next.set(row, col + 1); cells.push({ index: k.i, row, col, x: half - at[k.i].ax + k.dx, y: top + up - at[k.i].ay + k.dy }); }
+  return { cw, ch, cols: Math.max(...next.values()), rows: rowsIn.length, cells, ax: half, ay: top + up };
 }
 export function draw(found, plan) {
   const width = plan.cols * plan.cw, height = plan.rows * plan.ch; if (!fits(width, height)) throw new RangeError(TOO_LARGE); const data = new Uint8ClampedArray(width * height * 4);
@@ -164,4 +165,26 @@ export function wander(found, at, img) {
   const cw = img.width / found.cols, ch = img.height / found.rows, by = new Map();
   found.frames.forEach((f, i) => { const l = by.get(f.row) || []; l.push([f.x + at[i].ax - f.col * cw, f.y + at[i].ay - f.row * ch]); by.set(f.row, l); });
   const spread = (k) => Math.max(0, ...[...by.values()].map((l) => Math.max(...l.map((p) => p[k])) - Math.min(...l.map((p) => p[k])))); return { x: Math.round(spread(0)), y: Math.round(spread(1)) };
+}
+
+/** The repaired sheet as a scene for Godot 4: one AnimatedSprite2D that plays, standing with its anchor on the scene's own point.
+ *  picture: the file name of the sheet, which lies in the same folder. Every row is an animation of its own. */
+export function godotScene(plan, { picture, name = 'Character', fps = 8 } = {}) {
+  const byRow = new Map(); for (const c of plan.cells) byRow.set(c.row, [...(byRow.get(c.row) || []), c]);
+  const title = (r) => (byRow.size === 1 ? 'default' : 'row_' + (r + 1)), parts = plan.cells.map((c, i) => `[sub_resource type="AtlasTexture" id="frame_${i + 1}"]\natlas = ExtResource("sheet")\nregion = Rect2(${c.col * plan.cw}, ${c.row * plan.ch}, ${plan.cw}, ${plan.ch})\n`);
+  const moves = [...byRow].map(([r, list]) => `{\n"frames": [${list.map((c) => `{\n"duration": 1.0,\n"texture": SubResource("frame_${plan.cells.indexOf(c) + 1}")\n}`).join(', ')}],\n"loop": true,\n"name": &"${title(r)}",\n"speed": ${Number(fps).toFixed(1)}\n}`);
+  return `[gd_scene load_steps=${plan.cells.length + 3} format=3]\n\n[ext_resource type="Texture2D" path="${picture}" id="sheet"]\n\n${parts.join('\n')}\n[sub_resource type="SpriteFrames" id="moves"]\nanimations = [${moves.join(', ')}]\n\n[node name="${name}" type="AnimatedSprite2D"]\nsprite_frames = SubResource("moves")\nanimation = &"${title(plan.cells[0].row)}"\nautoplay = "${title(plan.cells[0].row)}"\ncentered = false\noffset = Vector2(${-plan.ax}, ${-plan.ay})\n`;
+}
+
+const TABLE = Uint32Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; });
+const crc = (data) => { let c = 0xffffffff; for (const b of data) c = TABLE[(c ^ b) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+/** A plain zip without compression (a PNG is compressed already). files: [name, bytes]. */
+export function zip(files, when = new Date()) {
+  const out = [], list = []; let at = 0; const time = when.getHours() << 11 | when.getMinutes() << 5 | when.getSeconds() >> 1, day = (when.getFullYear() - 1980) << 9 | (when.getMonth() + 1) << 5 | when.getDate();
+  const head = (sign, rest) => { const v = new DataView(new ArrayBuffer(4 + rest.reduce((n, [size]) => n + size, 0))); v.setUint32(0, sign, true); let p = 4; for (const [size, n] of rest) { if (size === 2) v.setUint16(p, n, true); else v.setUint32(p, n, true); p += size; } return new Uint8Array(v.buffer); };
+  for (const [name, data] of files) {
+    const n = new TextEncoder().encode(name), same = [[2, 0x800], [2, 0], [2, time], [2, day], [4, crc(data)], [4, data.length], [4, data.length], [2, n.length], [2, 0]];
+    list.push(head(0x02014b50, [[2, 20], [2, 20], ...same, [2, 0], [2, 0], [2, 0], [4, 0], [4, at]]), n); const h = head(0x04034b50, [[2, 20], ...same]); out.push(h, n, data); at += h.length + n.length + data.length;
+  }
+  const size = list.reduce((n, p) => n + p.length, 0); return [...out, ...list, head(0x06054b50, [[2, 0], [2, 0], [2, files.length], [2, files.length], [4, size], [4, at], [2, 0]])];
 }

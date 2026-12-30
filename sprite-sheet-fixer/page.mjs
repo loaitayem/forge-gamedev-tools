@@ -1,5 +1,5 @@
 /* (c) 2026 FABROQ LLC. Terms of use: https://loaitayem.github.io/fabroq-free-tools/terms/ */
-import { findFrames, anchors, layOut, draw, wander, MAX_SIDE, MAX_PIXELS, TOO_LARGE } from './fix.mjs';
+import { findFrames, anchors, layOut, draw, wander, godotScene, zip, MAX_SIDE, MAX_PIXELS, TOO_LARGE } from './fix.mjs';
 const $ = (id) => document.getElementById(id), many = (n, one, more = one + 's') => `${n} ${n === 1 ? one : more}`;
 let img = null, name = 'sprite-sheet', example = false, found = null, at = null, plan = null, out = null, was = null, skip = new Set(), nudge = {}, picked = -1, tick = 0, opening = false, playing = !matchMedia('(prefers-reduced-motion: reduce)').matches, turn = 0;
 const say = (text, bad = false) => { $('say').textContent = text; $('say').classList.toggle('bad', bad); };
@@ -33,8 +33,8 @@ function place() {
   plan = layOut(found, at, { pad: num('pad', 64), skip, nudge }); out = plan ? canvasOf(draw(found, plan)) : null; show();
 }
 function show() {
-  $('save').disabled = !out || opening; $('one').hidden = picked < 0 || !found; const box = $('sheet'); box.replaceChildren();
-  if (!found) { $('facts').textContent = $('engine').textContent = ''; $('whichrow').hidden = true; return; }
+  $('save').disabled = $('godot').disabled = !out || opening; $('one').hidden = picked < 0 || !found; const box = $('sheet'); box.replaceChildren();
+  if (!found) { $('facts').textContent = $('engine').textContent = ''; $('whichrow').hidden = true; paint(); return; }
   const rowsIn = [...new Set(found.frames.map((f) => f.row))], old = $('row').value; $('whichrow').hidden = rowsIn.length < 2; $('row').replaceChildren(...rowsIn.map((r, i) => new Option('row ' + (i + 1), r))); if (rowsIn.includes(Number(old)) && old !== '') $('row').value = old;
   $('facts').textContent = plan ? `${many(plan.cols, 'column')}, ${many(plan.rows, 'row')}. Each cell is ${plan.cw} × ${plan.ch} pixels; the whole sheet is ${out.width} × ${out.height} pixels. ${plan.cells.length < plan.cols * plan.rows ? 'Shorter rows end with empty cells. ' : ''}Select a frame to adjust its position or leave it out.` : 'All frames are left out. Select a frame, then choose “Bring this frame back”.';
   $('engine').textContent = plan ? `In Godot: Hframes ${plan.cols}, Vframes ${plan.rows}` : '';
@@ -56,7 +56,7 @@ function paint() {
   put(a, was, f.col * ow, f.row * oh, ow, oh); put(b, out, c.col * plan.cw, c.row * plan.ch, plan.cw, plan.ch);
 }
 async function take(blob, title, isExample = false) {
-  const mine = ++turn, stop = (text) => { if (mine !== turn) return; opening = false; img = found = plan = out = null; show(); say(text, true); }; opening = true; say('Working on your picture.'); $('save').disabled = true; let map;
+  const mine = ++turn, stop = (text) => { if (mine !== turn) return; opening = false; img = found = plan = out = null; show(); say(text, true); }; opening = true; say('Working on your picture.'); $('save').disabled = $('godot').disabled = true; let map;
   try { map = await createImageBitmap(blob, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); } catch { return stop('This file could not be opened as a picture. PNG, WebP, GIF and JPG work.'); }
   if (mine !== turn) return; if (map.width > MAX_SIDE || map.height > MAX_SIDE || map.width * map.height > MAX_PIXELS) return stop(TOO_LARGE);
   const c = document.createElement('canvas'); c.width = map.width; c.height = map.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(map, 0, 0);
@@ -64,7 +64,7 @@ async function take(blob, title, isExample = false) {
   await new Promise((r) => setTimeout(r)); if (mine === turn) { opening = false; work(true); }
 }
 async function showExample() {
-  const mine = ++turn, i = new Image(); opening = true; $('save').disabled = true; i.src = 'uneven-knight.png'; try { await i.decode(); } catch { if (mine === turn) { opening = false; show(); say('Choose a sprite sheet to begin.'); } return; } if (mine !== turn) return;
+  const mine = ++turn, i = new Image(); opening = true; $('save').disabled = $('godot').disabled = true; i.src = 'uneven-knight.png'; try { await i.decode(); } catch { if (mine === turn) { opening = false; show(); say('Choose a sprite sheet to begin.'); } return; } if (mine !== turn) return;
   const c = document.createElement('canvas'); c.width = i.naturalWidth; c.height = i.naturalHeight; c.getContext('2d').drawImage(i, 0, 0); c.toBlob((b) => mine === turn && take(b, 'example-knight', true));
 }
 $('file').addEventListener('change', (e) => { const f = e.target.files[0]; if (f) take(f, f.name); e.target.value = ''; });
@@ -82,6 +82,12 @@ $('play').addEventListener('click', () => setPlay(!playing)); $('back').addEvent
 $('sheet').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; picked = Number(b.dataset.i) === picked ? -1 : Number(b.dataset.i); show(); $('sheet').querySelector(`[data-i="${b.dataset.i}"]`)?.focus(); });
 for (const m of document.querySelectorAll('[data-move]')) m.addEventListener('click', () => { const [x, y] = m.dataset.move.split(',').map(Number), n = nudge[picked] || [0, 0]; nudge[picked] = [n[0] + x, n[1] + y]; try { place(); } catch { nudge[picked] = n; place(); say('The frame can’t move any further that way. The sheet would become too large.', true); } });
 $('out').addEventListener('click', () => { if (skip.has(picked)) skip.delete(picked); else skip.add(picked); place(); });
-$('save').addEventListener('click', () => { const title = name + '-lined-up.png'; if (out && !opening) out.toBlob((b) => { if (!b) return say('The sheet could not be saved. Please try a smaller one.', true); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = title; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 30000); say(`Download requested as ${a.download}.`); }, 'image/png'); });
+const hand = (blob, title, then = '') => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = title; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 30000); say(`Download requested as ${title}.${then}`); };
+const picture = (use) => { if (out && !opening) out.toBlob((b) => (b ? use(b) : say('The sheet could not be saved. Please try a smaller one.', true)), 'image/png'); };
+$('save').addEventListener('click', () => { const title = name + '-lined-up.png'; picture((b) => hand(b, title)); });
+$('godot').addEventListener('click', () => {
+  const title = name + '-lined-up', now = plan, fps = Number($('fps').value);
+  picture(async (b) => hand(new Blob(zip([[title + '.png', new Uint8Array(await b.arrayBuffer())], [title + '.tscn', new TextEncoder().encode(godotScene(now, { picture: title + '.png', name: title, fps }))]]), { type: 'application/zip' }), title + '-godot.zip', ' Unzip it into your Godot project, then drag the .tscn file into your level.'));
+});
 let last = 0; const loop = (t) => { if (playing && t - last >= 1000 / Number($('fps').value)) { last = t; tick++; paint(); } requestAnimationFrame(loop); };
 setPlay(playing); requestAnimationFrame(loop); showExample();

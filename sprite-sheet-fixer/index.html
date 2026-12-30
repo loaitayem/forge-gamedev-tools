@@ -8,6 +8,7 @@
   <title>Free Sprite Sheet Fixer: Line Up Uneven Animation Frames</title>
   <meta name="description" content="Drop in an uneven sprite sheet. Compare the aligned frames with the original, then save a sheet with equal-sized cells. Free, and nothing is uploaded.">
   <link rel="canonical" href="https://loaitayem.github.io/forge-gamedev-tools/sprite-sheet-fixer/">
+  <link rel="icon" type="image/png" href="../fabroq-logo.png">
   <link rel="stylesheet" href="../style.css">
   <link rel="stylesheet" href="fixer.css">
   <script type="module" src="page.mjs"></script>
@@ -70,7 +71,7 @@
         <button type="button" class="quiet" data-move="0,1" aria-label="Move the frame down">↓</button>
         <button type="button" class="quiet" id="out">Leave this frame out</button>
       </div>
-      <div class="row"><button id="save" type="button" class="button" disabled>Save the repaired sheet (PNG)</button><span id="engine" class="hint"></span></div>
+      <div class="row"><button id="save" type="button" class="button" disabled>Save the repaired sheet (PNG)</button><button id="godot" type="button" class="quiet" disabled>Save as a Godot 4 scene (ZIP)</button><span id="engine" class="hint"></span></div>
     </section>
     <article id="workflow">
       <h2>Why sprites shake</h2>
@@ -78,7 +79,7 @@
       <p>Centring each picture does not cure it. As soon as an arm or a sword swings out, the middle of the picture moves and the body moves with it. This page compares the frames with each other and looks for what stays the same, which is mostly the body. It is an estimate, so you can move any frame by hand.</p>
       <h2>In your engine</h2>
       <ul>
-        <li><strong>Godot 4:</strong> put the sheet on a Sprite2D and set Hframes and Vframes to the numbers above. For an AnimatedSprite2D, use “Add frames from sprite sheet” with the same numbers.</li>
+        <li><strong>Godot 4:</strong> choose “Save as a Godot 4 scene”, unzip it into your project and drag the .tscn file into your level. The animation is set up and plays when the game starts, at the speed you chose above. To set it up yourself, put the PNG on a Sprite2D and enter the Hframes and Vframes shown beside the buttons.</li>
         <li><strong>Unity:</strong> set Sprite Mode to Multiple, open the Sprite Editor and slice by cell count.</li>
         <li><strong>Phaser:</strong> load it as a spritesheet with the frame width and height above.</li>
       </ul>

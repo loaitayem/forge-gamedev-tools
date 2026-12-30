@@ -1,7 +1,7 @@
 /* (c) 2026 FABROQ LLC. Terms of use: https://loaitayem.github.io/fabroq-free-tools/terms/ */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync, statSync} from 'node:fs';
+import {readFileSync, statSync, readdirSync, existsSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 
 const root = new URL('../', import.meta.url);
@@ -277,6 +277,10 @@ test('Unique titles, descriptions and explanatory paragraphs across all nine gui
       seen.add(text);
     }
   }
+});
+
+test('Every page has the site icon', () => {
+  for (const route of ['', ...readdirSync(root, { withFileTypes: true }).filter(d => d.isDirectory() && existsSync(new URL(d.name + '/index.html', root))).map(d => d.name + '/')]) assert.match(page(route), /<link rel="icon" type="image\/png" href="\.{1,2}\/fabroq-logo\.png">/, route);
 });
 
 test('Sitemap lists all eleven canonical routes and robots.txt points to it', () => {
