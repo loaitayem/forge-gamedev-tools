@@ -61,22 +61,22 @@ const gap = (a, b) => Math.hypot(Math.max(0, b.x0 - a.x1, a.x0 - b.x1), Math.max
 // keep: the background stays in the picture (for a character with parts in the colour of the background).
 export function findFrames(img, { cols = 0, rows = 0, strength, gaps, keep = false } = {}) {
   const { width: w, height: h } = img; if (!fits(w, h)) throw new RangeError(TOO_LARGE);
-  const { on, keys, pale, noisy } = cutOut(img, { strength: keep ? 0 : strength, gaps: gaps && !keep }), back = keep && keys.length ? keys[0].map(Math.round) : null; let label, groups = [], specks = 0, cut = 0; const joined = new Set();
+  const { on, keys, pale, noisy } = cutOut(img, { strength: keep ? 0 : strength, gaps: gaps && !keep }), back = keep && keys.length ? keys[0].map(Math.round) : null; let label, groups = [], specks = 0; const cuts = { x: [], y: [] }, joined = new Set();
   const grid = cols > 0 && rows > 0;
   if (grid) {
     label = new Int32Array(w * h);
     // a cell left empty before or between drawings is a pause in the animation and stays; empty cells at the end of a row only fill it up
     for (let r = 0; r < rows; r++) { let pause = []; for (let c = 0; c < cols; c++) {
-      const g = { ids: [r * cols + c + 1], area: 0, x0: w, y0: h, x1: -1, y1: -1, row: r, col: c };
+      const g = { ids: [r * cols + c + 1], area: 0, x0: w, y0: h, x1: -1, y1: -1, row: r, col: c, cell: [Math.round(c * w / cols), Math.round(r * h / rows), Math.round((c + 1) * w / cols), Math.round((r + 1) * h / rows)] };
       for (let y = Math.round(r * h / rows); y < Math.round((r + 1) * h / rows); y++) for (let x = Math.round(c * w / cols); x < Math.round((c + 1) * w / cols); x++) { const p = y * w + x; if (!on[p] && (keys.length || !img.data[p * 4 + 3])) continue; label[p] = g.ids[0]; g.area++; if (x < g.x0) g.x0 = x; if (x > g.x1) g.x1 = x; if (y < g.y0) g.y0 = y; if (y > g.y1) g.y1 = y; }
       if (g.area) { groups.push(...pause, g); pause = []; } else pause.push({ ...g, blank: true, x0: Math.round(c * w / cols), y0: Math.round(r * h / rows), x1: Math.round(c * w / cols), y1: Math.round(r * h / rows) });
     } }
-    // how many of the dividing lines go through a drawing, its soft pixels as well
+    // the dividing lines that go through a drawing, its soft pixels as well: their places in the picture
     const any = keys.length ? on : new Uint8Array(w * h); if (!keys.length) for (let p = 0; p < w * h; p++) any[p] = img.data[p * 4 + 3] ? 1 : 0;
-    for (let c = 1; c < cols; c++) { const x = Math.round(c * w / cols); let hit = 0; for (let y = 0; y < h && !hit; y++) if (x > 0 && x < w && any[y * w + x] && (any[y * w + x - 1] || (y && any[(y - 1) * w + x - 1]) || (y < h - 1 && any[(y + 1) * w + x - 1]))) hit = 1; cut += hit; }
-    for (let q = 1; q < rows; q++) { const y = Math.round(q * h / rows); let hit = 0; for (let x = 0; x < w && !hit; x++) if (y > 0 && y < h && any[y * w + x] && (any[(y - 1) * w + x] || (x && any[(y - 1) * w + x - 1]) || (x < w - 1 && any[(y - 1) * w + x + 1]))) hit = 1; cut += hit; }
+    for (let c = 1; c < cols; c++) { const x = Math.round(c * w / cols); let hit = 0; for (let y = 0; y < h && !hit; y++) if (x > 0 && x < w && any[y * w + x] && (any[y * w + x - 1] || (y && any[(y - 1) * w + x - 1]) || (y < h - 1 && any[(y + 1) * w + x - 1]))) hit = 1; if (hit) cuts.x.push(x); }
+    for (let q = 1; q < rows; q++) { const y = Math.round(q * h / rows); let hit = 0; for (let x = 0; x < w && !hit; x++) if (y > 0 && y < h && any[y * w + x] && (any[(y - 1) * w + x] || (x && any[(y - 1) * w + x - 1]) || (x < w - 1 && any[(y - 1) * w + x + 1]))) hit = 1; if (hit) cuts.y.push(y); }
   } else {
-    const found = pieces(on, w, h, keys.length ? null : (p) => img.data[p * 4 + 3] > 0 && !on[p]); label = found.label; const all = found.out.sort((a, b) => b.area - a.area); if (!all.length) return { frames: [], cols: 0, rows: 0, specks: 0, cut: 0, lost: 0, pale: keep ? 0 : pale, noisy: noisy && !keep, joined: [], cleared: keys.length > 0 && !keep, back };
+    const found = pieces(on, w, h, keys.length ? null : (p) => img.data[p * 4 + 3] > 0 && !on[p]); label = found.label; const all = found.out.sort((a, b) => b.area - a.area); if (!all.length) return { frames: [], cols: 0, rows: 0, specks: 0, cut: 0, cuts, lost: 0, pale: keep ? 0 : pale, noisy: noisy && !keep, joined: [], cleared: keys.length > 0 && !keep, back };
     const big = median(all.filter((p) => p.area >= all[0].area * 0.25).map((p) => p.area)); let main = all.filter((p) => p.area >= big * 0.2); const small = all.filter((p) => p.area < big * 0.2);
     const tall = median(main.map((p) => p.y1 - p.y0 + 1)), wide = median(main.map((p) => p.x1 - p.x0 + 1));
     // a body in two parts, one above the other, is one frame
@@ -96,13 +96,33 @@ export function findFrames(img, { cols = 0, rows = 0, strength, gaps, keep = fal
   const frames = groups.map((g) => {
     const fw = g.x1 - g.x0 + 1, fh = g.y1 - g.y0 + 1, data = new Uint8ClampedArray(fw * fh * 4), to = new Uint32Array(data.buffer), mine = new Set(g.ids);
     if (!g.blank) for (let y = 0; y < fh; y++) for (let x = 0; x < fw; x++) { const p = (g.y0 + y) * w + g.x0 + x; if (label[p] ? (label[p] === g.ids[0] || mine.has(label[p])) : keep || !keys.length) { to[y * fw + x] = from[p]; copied[p] = 1; } }
-    return { ...(g.blank ? { blank: true } : {}), row: g.row, col: g.col, x: g.x0, y: g.y0, width: fw, height: fh, data, inCell: g.x0 - g.col * w / cols };
+    return { ...(g.blank ? { blank: true } : {}), ...(g.cell ? { cell: g.cell } : {}), row: g.row, col: g.col, x: g.x0, y: g.y0, width: fw, height: fh, data, inCell: g.x0 - g.col * w / cols };
   });
+  const wide = grid ? [] : wideGaps(groups);
   // what is drawn (not the background) and was copied into no frame
-  // found by themselves: a gap nearly twice as wide as usual may be an empty cell on purpose; the numbers of the frames behind such gaps
-  const wide = []; if (!grid) for (const r of new Set(groups.map((g) => g.row))) { const l = groups.map((g, i) => ({ i, mid: g.x0 + g.x1, row: g.row })).filter((g) => g.row === r), d = l.slice(1).map((g, k) => g.mid - l[k].mid); if (d.length > 1) d.forEach((v, k) => { if (v > 1.7 * [...d].sort((a, b) => a - b)[(d.length - 1) >> 1]) wide.push(l[k + 1].i + 1); }); }
   let lost = 0; for (let p = 0; p < w * h; p++) if (!copied[p] && img.data[p * 4 + 3] && (!keys.length || on[p])) lost++;
-  return { frames, wide, joined: groups.flatMap((g, i) => (g.joined ? [i + 1] : [])), lost, pale: keep ? 0 : pale, noisy: noisy && !keep, cols, rows, specks, cut, cleared: keys.length > 0 && !keep, back };
+  return { frames, wide, joined: groups.flatMap((g, i) => (g.joined ? [i + 1] : [])), lost, pale: keep ? 0 : pale, noisy: noisy && !keep, cols, rows, specks, cut: cuts.x.length + cuts.y.length, cuts, cleared: keys.length > 0 && !keep, back };
+}
+
+/** Found by themselves: the numbers of the frames behind a gap that may be an empty cell on purpose. A gap nearly twice as wide as usual is one. When
+ *  most gaps are wide there is no usual one: then the narrowest is the measure, but only if all the others are plain multiples of it. */
+function wideGaps(groups) {
+  const wide = [];
+  for (const r of new Set(groups.map((g) => g.row))) {
+    const l = groups.map((g, i) => ({ i, mid: (g.x0 + g.x1) / 2, row: g.row })).filter((g) => g.row === r), d = l.slice(1).map((g, k) => g.mid - l[k].mid); if (d.length < 2) continue;
+    const usual = [...d].sort((a, b) => a - b)[(d.length - 1) >> 1], least = Math.min(...d), even = least > 0 && d.every((v) => Math.abs(v / least - Math.round(v / least)) <= 0.12);
+    d.forEach((v, k) => { if (v > 1.7 * (even ? least : usual)) wide.push(l[k + 1].i + 1); });
+  }
+  return wide;
+}
+/** Columns and rows that keep those empty cells: whole pixels, every drawing inside a cell of its own, an empty cell at each wide gap and nowhere else between two drawings. null when none fits. */
+export function guessGrid(found, img) {
+  if (!found.wide?.length || img.height % found.rows) return null; const ch = img.height / found.rows, wide = new Set(found.wide);
+  for (let cols = found.cols; cols <= Math.min(64, img.width); cols++) {
+    if (img.width % cols) continue; const cw = img.width / cols;
+    if (found.frames.every((f, i) => { const c = Math.floor(f.x / cw), q = found.frames[i - 1]; if (Math.floor((f.x + f.width - 1) / cw) !== c || Math.floor(f.y / ch) !== f.row || Math.floor((f.y + f.height - 1) / ch) !== f.row) return false; if (!q || q.row !== f.row) return true; const step = c - Math.floor(q.x / cw); return wide.has(i + 1) ? step > 1 : step === 1; })) return { cols, rows: found.rows };
+  }
+  return null;
 }
 
 // from: the share of the height, counted from the top, where the counting begins
@@ -112,9 +132,15 @@ const massX = (f, from = 0) => { let s = 0, m = 0; for (let y = Math.floor(f.hei
 export function anchors(all, options) {
   const drawn = anchorsOf(all.filter((f) => !f.blank), options); let n = 0; return all.map((f) => (f.blank ? { ax: 0, ay: 1 } : drawn[n++]));
 }
+/** Where each figure stands, in rows from its own top. A soft shadow on the ground is no foot: it reaches two rows or more below the solid part, or lies apart from it.
+ *  One such frame decides for its whole row, so that all are measured alike. A figure that is mostly see-through is measured with all its pixels. */
+function grounds(frames) {
+  const seen = frames.map((f) => { let ink = 0, solid = 0, low = -1; const any = new Uint8Array(f.height); for (let y = 0; y < f.height; y++) for (let x = 0; x < f.width; x++) { const a = f.data[(y * f.width + x) * 4 + 3]; if (!a) continue; ink++; any[y] = 1; if (a >= 128) { solid++; low = y; } } return { solid: solid * 2 >= ink && low >= 0 ? low + 1 : 0, soft: f.height - low > 2 || (low + 1 < f.height && !any[low + 1]), row: f.row, height: f.height }; });
+  const soft = new Set(seen.filter((s) => s.soft).map((s) => s.row)); for (const s of seen) if (!s.solid) soft.delete(s.row); return seen.map((s) => (soft.has(s.row) ? s.solid : s.height));
+}
 function anchorsOf(frames, { hold = 'body', height = 'feet' } = {}) {
-  const base = new Map(); for (const f of frames) base.set(f.row, Math.max(base.get(f.row) ?? 0, f.y + f.height));
-  const at = frames.map((f) => ({ ax: Math.round(hold === 'middle' ? f.width / 2 : massX(f, hold === 'body' ? 0.88 : 0)), ay: height === 'keep' ? base.get(f.row) - f.y : height === 'middle' ? Math.round(f.height / 2) : f.height }));
+  const foot = grounds(frames), base = new Map(); frames.forEach((f, i) => base.set(f.row, Math.max(base.get(f.row) ?? 0, f.y + foot[i])));
+  const at = frames.map((f, i) => ({ ax: Math.round(hold === 'middle' ? f.width / 2 : massX(f, hold === 'body' ? 0.88 : 0)), ay: height === 'keep' ? base.get(f.row) - f.y : height === 'middle' ? Math.round(f.height / 2) : foot[i] }));
   if (hold !== 'body') return at;
   for (const row of new Set(frames.map((f) => f.row))) {
     const list = frames.map((f, i) => i).filter((i) => frames[i].row === row); if (list.length < 2) continue;
@@ -198,23 +224,37 @@ export function zip(files, when = new Date()) {
   const size = list.reduce((n, p) => n + p.length, 0); return [...out, ...list, head(0x06054b50, [[2, 0], [2, 0], [2, files.length], [2, files.length], [4, size], [4, at], [2, 0]])];
 }
 
-/** What a person did to single frames, carried over when the frames are looked for again. store: { last: { frames, skip, nudge, picked } }, filled before each new look.
- *  With columns and rows an edit belongs to its cell and waits there while the cell is empty. Without them the edits are kept only when every drawing is plainly the one it was;
- *  otherwise they are undone together (undone: true), and none ever goes to another drawing. */
-export function carry(store, frames, byCell) {
-  const skip = new Set(), nudge = {}, last = store.last, name = (f) => f.row + ' × ' + f.col, moved = (n) => !!n && !!(n[0] || n[1]); let picked = -1, undone = false;
-  if (byCell) {
-    const cells = (store.cells ||= new Map()); if (last) { last.frames.forEach((f, i) => { if (last.skip.has(i) || moved(last.nudge[i])) cells.set(name(f), { skip: last.skip.has(i), nudge: last.nudge[i] }); else cells.delete(name(f)); if (store.pick === name(f)) store.pick = null; }); if (last.picked >= 0) store.pick = name(last.frames[last.picked]); store.last = null; }
+/** What a person did to single frames, carried over when the frames are looked for again. store.last: { frames, skip, nudge, picked, back }, filled before each new look.
+ *  grid: the columns and rows as a word, '' without them. While the grid stays the same an edit belongs to its cell and waits there while the cell is empty.
+ *  In every other case it goes with its drawing, and only when that drawing is plainly the same one; else it is undone. lost: the old numbers of the frames whose edits were undone, 0 for one that was waiting. */
+export function carry(store, frames, grid = '', back = null) {
+  const skip = new Set(), nudge = {}, last = store.last, name = (f) => f.row + ' × ' + f.col, moved = (n) => !!n && !!(n[0] || n[1]), cells = (store.cells ||= new Map()), lost = []; let picked = -1;
+  const edited = (i) => last.skip.has(i) || moved(last.nudge[i]);
+  if (grid && (store.grid ?? grid) === grid) {
+    if (last) { last.frames.forEach((f, i) => { if (edited(i)) cells.set(name(f), { skip: last.skip.has(i), nudge: last.nudge[i] }); else cells.delete(name(f)); if (store.pick === name(f)) store.pick = null; }); if (last.picked >= 0) store.pick = name(last.frames[last.picked]); }
     frames.forEach((f, i) => { const e = cells.get(name(f)); if (e?.skip) skip.add(i); if (e?.nudge) nudge[i] = e.nudge; if (store.pick === name(f)) picked = i; });
-  } else if (last && frames.length) {
-    const to = sameDrawings(last.frames, frames); store.last = null;
-    if (to) to.forEach((j, i) => { if (last.skip.has(i)) skip.add(j); if (last.nudge[i]) nudge[j] = last.nudge[i]; if (last.picked === i) picked = j; }); else undone = last.skip.size > 0 || Object.values(last.nudge).some(moved);
+  } else {
+    if (last && !frames.length) return { skip, nudge, picked, lost }; // nothing found for the moment: all of it waits
+    if (last) {
+      const to = sameDrawings(last, { frames, back }), here = new Set(last.frames.map(name));
+      last.frames.forEach((f, i) => { if (!edited(i) && last.picked !== i) return; const j = to(i); if (last.picked === i) picked = j; if (!edited(i)) return; if (j < 0) { if (j === -1) lost.push(i + 1); return; } if (last.skip.has(i)) skip.add(j); if (moved(last.nudge[i])) nudge[j] = last.nudge[i]; });
+      if ([...cells.keys()].some((k) => !here.has(k))) lost.push(0); if (picked < 0) picked = -1;
+    }
+    cells.clear(); store.pick = null;
   }
-  return { skip, nudge, picked, undone };
+  store.last = null; store.grid = grid; return { skip, nudge, picked, lost };
 }
-/** For each old frame the number of the new one, or null unless all of them pair off: more than half of the ink of both together is common, and nothing is left over. */
+/** For the number of an old frame the number of the new one that holds the same drawing; -1 when none plainly does. The two share more than two thirds of their pixels, less than a tenth of
+ *  the old drawing went to other new frames, and less than a tenth of the new one comes from other old frames. An empty cell is the same when its place is; -2 when nothing empty is left there. */
 function sameDrawings(a, b) {
-  if (a.length !== b.length) return null; const ink = (f) => { let n = 0; for (let p = 3; p < f.data.length; p += 4) if (f.data[p]) n++; return n; }, inkB = b.map(ink), to = [];
-  for (const f of a) { const mine = ink(f), fit = b.flatMap((g, j) => { const x0 = Math.max(f.x, g.x), x1 = Math.min(f.x + f.width, g.x + g.width), y0 = Math.max(f.y, g.y), y1 = Math.min(f.y + f.height, g.y + g.height); let common = 0; for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (f.data[((y - f.y) * f.width + x - f.x) * 4 + 3] && g.data[((y - g.y) * g.width + x - g.x) * 4 + 3]) common++; return common * 3 > mine + inkB[j] ? [j] : []; }); if (fit.length !== 1 || to.includes(fit[0])) return null; to.push(fit[0]); }
-  return to;
+  const inkOf = ({ frames, back }) => frames.map((f) => { const on = new Uint8Array(f.width * f.height); let n = 0; if (!f.blank) for (let p = 0; p < on.length; p++) { const k = p * 4; if (f.data[k + 3] && !(back && f.data[k] === back[0] && f.data[k + 1] === back[1] && f.data[k + 2] === back[2])) { on[p] = 1; n++; } } return { f, on, n }; });
+  const A = inkOf(a), B = inkOf(b), common = (p, q) => { const f = p.f, g = q.f; if (f.blank || g.blank) return 0; const x0 = Math.max(f.x, g.x), x1 = Math.min(f.x + f.width, g.x + g.width), y0 = Math.max(f.y, g.y), y1 = Math.min(f.y + f.height, g.y + g.height); let n = 0; for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (p.on[(y - f.y) * f.width + x - f.x] && q.on[(y - g.y) * g.width + x - g.x]) n++; return n; };
+  const size = (c) => (c[2] - c[0]) * (c[3] - c[1]), shared = (c, d) => Math.max(0, Math.min(c[2], d[2]) - Math.max(c[0], d[0])) * Math.max(0, Math.min(c[3], d[3]) - Math.max(c[1], d[1]));
+  return (i) => {
+    const old = A[i];
+    if (old.f.blank) { const near = B.map((q, j) => ({ j, n: q.f.blank ? shared(old.f.cell, q.f.cell) : 0 })).filter((q) => q.n).sort((x, y) => y.n - x.n)[0]; return !near ? -2 : near.n * 3 > size(old.f.cell) + size(B[near.j].f.cell) ? near.j : -1; }
+    const parts = B.map((q) => common(old, q)), all = parts.reduce((n, v) => n + v, 0), j = parts.indexOf(Math.max(0, ...parts)); if (j < 0 || !parts[j]) return -1;
+    if (parts[j] * 3 <= old.n + B[j].n || (all - parts[j]) * 10 >= old.n) return -1;
+    return A.reduce((n, p, k) => n + (k === i ? 0 : common(p, B[j])), 0) * 10 >= B[j].n ? -1 : j;
+  };
 }

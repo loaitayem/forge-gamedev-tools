@@ -33,6 +33,7 @@
         <button id="again" type="button" class="quiet">Show the example</button>
       </div>
       <p id="say" role="status" aria-live="polite">Loading the example.</p>
+      <div class="row tight"><button id="undo" type="button" class="quiet" disabled>Undo</button><button id="try" type="button" class="quiet" hidden></button></div>
       <div class="twin">
         <figure class="panel"><canvas id="before" width="280" height="240" aria-label="The animation in your original sheet"></canvas><figcaption>Your original</figcaption></figure>
         <figure class="panel good"><canvas id="after" width="280" height="240" aria-label="The animation with the frames lined up"></canvas><figcaption>Lined up</figcaption></figure>
@@ -51,14 +52,16 @@
         <label>Align side to side by <select id="hold"><option value="body">the body</option><option value="mass">the centre of the visible pixels</option><option value="middle">the middle of each picture</option></select></label>
         <label>Align up and down by <select id="height"><option value="feet">putting the feet on one line</option><option value="keep">keeping the jumps</option><option value="body">keeping the body level, for wide strides</option><option value="middle">centring the whole drawing</option></select></label>
         <label>Space around each frame, in pixels <input id="pad" type="number" min="0" max="64" value="2"></label>
-        <p class="hint">To keep the body level, also choose “the body” for side-to-side alignment.</p>
+        <p class="hint">To keep the body level, also choose “the body” for side-to-side alignment. A soft, see-through shadow does not count as feet.</p>
       </fieldset>
       <fieldset>
         <legend>If the page finds the wrong frames</legend>
+        <figure class="map"><canvas id="map" aria-describedby="mapsay" role="img" aria-label="Your original sheet with its frames marked" hidden></canvas><figcaption id="mapsay" aria-live="polite"></figcaption></figure>
         <label>Columns <input id="cols" type="number" min="0" max="64" placeholder="auto"></label>
         <label>Rows <input id="rows" type="number" min="0" max="64" placeholder="auto"></label>
+        <button id="use" type="button" class="quiet" disabled>Use this grid</button>
         <label>Background <input id="strength" type="range" min="4" max="90" value="28"> <span class="hint">Move the slider right to remove more of the background.</span></label>
-        <label class="tick"><input id="gaps" type="checkbox"> clear closed-in gaps too</label>
+        <label class="tick"><input id="gaps" type="checkbox"> remove background colour inside closed shapes too</label>
         <label class="tick"><input id="keep" type="checkbox"> keep the background</label>
         <p class="hint">Enter the number of columns and rows to keep empty cells before or between drawings. Your character disappears for one frame in each empty cell. To hold a pose, repeat the drawing. Empty rows and empty cells at the end of a row are skipped.</p>
         <p class="hint">Is a part of your character missing? If the missing part matches the background, turn on “keep the background”. Or make the background transparent in your image editor first.</p>

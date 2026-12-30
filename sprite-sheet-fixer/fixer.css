@@ -37,3 +37,7 @@ input[type=checkbox] { width: 1.3rem; height: 1.3rem; accent-color: var(--accent
 .sheet canvas { width: 100%; height: auto; image-rendering: pixelated }
 @media (max-width: 34rem) { .twin { gap: .5rem } }
 fieldset p { flex-basis: 100%; margin: 0; max-width: none }
+.tight { margin-top: .4rem }
+.map { flex-basis: 100%; margin: .3rem 0 0; min-width: 0 }
+.map canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; background: #263142; border-radius: .4rem }
+.map figcaption { padding: .6rem 0 0; font: inherit; font-size: .95rem; color: var(--text) }
