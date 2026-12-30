@@ -286,6 +286,7 @@ test('Every page has the site icon', () => {
 
 test('Sitemap lists the canonical routes, robots.txt points to it, and the sprite sheet fixer rests outside of search', () => {
   assert.match(page('sprite-sheet-fixer/'), /<meta name="robots" content="noindex">/);
+  for (const route of ['', ...routes]) assert.doesNotMatch(page(route), /sprite-sheet-fixer/, 'no page of ours leads there while it rests');
   const urls = matches(read('sitemap.xml'), /<loc>([^<]+)<\/loc>/g);
   assert.deepEqual(urls.sort(), routes.map(route => base + route).sort());
   assert.equal(
