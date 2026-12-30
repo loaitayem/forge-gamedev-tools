@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Free Sprite Sheet Fixer: Line Up Uneven Animation Frames</title>
+  <meta name="description" content="Drop in an uneven sprite sheet. Compare the aligned frames with the original, then save a sheet with equal-sized cells. Free, and nothing is uploaded.">
+  <link rel="canonical" href="https://loaitayem.github.io/forge-gamedev-tools/sprite-sheet-fixer/">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="fixer.css">
+  <script type="module" src="page.mjs"></script>
+</head>
+<body class="tile-guide">
+  <a class="skip" href="#main">Skip to content</a>
+  <header><nav class="wrap" aria-label="Main">
+    <a class="brand" href="../"><span aria-hidden="true">FG</span>Forge Game-Dev Tools</a>
+    <a href="../#library">All tools</a>
+  </nav></header>
+  <main id="main" class="wrap">
+    <section class="intro">
+      <h1>Does your character jitter from frame to frame? Line the frames up here.</h1>
+      <p>Drop in a sprite sheet. This page looks for the frames, lines them up by the body and the feet, and shows the result beside your original. When it looks right, save the new sheet with equal-sized cells. It is free, and your picture never leaves your computer.</p>
+    </section>
+    <noscript><p>This page needs JavaScript to work on your picture.</p></noscript>
+    <section id="tool" aria-label="Sprite sheet fixer">
+      <div id="drop" class="drop">
+        <label class="button" for="file">Choose a sprite sheet</label>
+        <input id="file" type="file" accept="image/png,image/webp,image/gif,image/jpeg">
+        <span>or drop it here, or paste it. PNG, WebP, GIF or JPG.</span>
+        <button id="again" type="button" class="quiet">Show the example</button>
+      </div>
+      <p id="say" role="status" aria-live="polite">Loading the example.</p>
+      <div class="twin">
+        <figure class="panel"><canvas id="before" width="280" height="240" aria-label="The animation in your original sheet"></canvas><figcaption>Your original</figcaption></figure>
+        <figure class="panel good"><canvas id="after" width="280" height="240" aria-label="The animation with the frames lined up"></canvas><figcaption>Lined up</figcaption></figure>
+      </div>
+      <div class="row">
+        <button id="play" type="button" class="quiet" aria-pressed="false">Pause</button>
+        <button id="back" type="button" class="quiet" aria-label="Previous frame">◀</button>
+        <button id="on" type="button" class="quiet" aria-label="Next frame">▶</button>
+        <label>Speed <input id="fps" type="range" min="1" max="24" value="8"> <output id="fpsout">8</output> frames a second</label>
+        <label id="whichrow" hidden>Animation <select id="row"></select></label>
+      </div>
+      <fieldset>
+        <legend>How to line them up</legend>
+        <label>Align side to side by <select id="hold"><option value="body">the body</option><option value="mass">the centre of the visible pixels</option><option value="middle">the middle of each picture</option></select></label>
+        <label>Align up and down by <select id="height"><option value="feet">putting the feet on one line</option><option value="keep">keeping the jumps</option><option value="body">keeping the body level, for wide strides</option><option value="middle">centring the whole drawing</option></select></label>
+        <label>Space around each frame, in pixels <input id="pad" type="number" min="0" max="64" value="2"></label>
+        <p class="hint">To keep the body level, also choose “the body” for side-to-side alignment.</p>
+      </fieldset>
+      <fieldset>
+        <legend>If the page finds the wrong frames</legend>
+        <label>Columns <input id="cols" type="number" min="0" max="64" placeholder="auto"></label>
+        <label>Rows <input id="rows" type="number" min="0" max="64" placeholder="auto"></label>
+        <label>Background <input id="strength" type="range" min="4" max="90" value="28"> <span class="hint">Move the slider right to remove more of the background.</span></label>
+        <label class="tick"><input id="gaps" type="checkbox"> clear closed-in gaps too</label>
+        <label class="tick"><input id="keep" type="checkbox"> keep the background</label>
+        <p class="hint">Is a part of your character missing? If the missing part matches the background, turn on “keep the background”. Or make the background transparent in your image editor first.</p>
+      </fieldset>
+      <h2>Your repaired sheet</h2>
+      <p id="facts"></p>
+      <div id="sheet" class="sheet" role="group" aria-label="The frames of the repaired sheet"></div>
+      <div class="row" id="one" hidden>
+        <strong id="onename"></strong>
+        <button type="button" class="quiet" data-move="-1,0" aria-label="Move the frame left">←</button>
+        <button type="button" class="quiet" data-move="1,0" aria-label="Move the frame right">→</button>
+        <button type="button" class="quiet" data-move="0,-1" aria-label="Move the frame up">↑</button>
+        <button type="button" class="quiet" data-move="0,1" aria-label="Move the frame down">↓</button>
+        <button type="button" class="quiet" id="out">Leave this frame out</button>
+      </div>
+      <div class="row"><button id="save" type="button" class="button" disabled>Save the repaired sheet (PNG)</button><span id="engine" class="hint"></span></div>
+    </section>
+    <article id="workflow">
+      <h2>Why sprites shake</h2>
+      <p>A game engine cuts a sheet into equal cells. When the character stands a few pixels further left in one cell than in the next, it jumps on the screen. This happens with sheets drawn by hand, put together from single pictures, or made by an image generator.</p>
+      <p>Centring each picture does not cure it. As soon as an arm or a sword swings out, the middle of the picture moves and the body moves with it. This page compares the frames with each other and looks for what stays the same, which is mostly the body. It is an estimate, so you can move any frame by hand.</p>
+      <h2>In your engine</h2>
+      <ul>
+        <li><strong>Godot 4:</strong> put the sheet on a Sprite2D and set Hframes and Vframes to the numbers above. For an AnimatedSprite2D, use “Add frames from sprite sheet” with the same numbers.</li>
+        <li><strong>Unity:</strong> set Sprite Mode to Multiple, open the Sprite Editor and slice by cell count.</li>
+        <li><strong>Phaser:</strong> load it as a spritesheet with the frame width and height above.</li>
+      </ul>
+      <h2>When there is more than one sheet</h2>
+      <p>SpriteSlicer &amp; AnimForge is our paid tool for the same work in bulk. It goes through whole folders from the command line, packs the frames tightly, and writes the files for Godot 4, Phaser, PixiJS and Unity. It costs $9.99 once and works offline. There is a free demo of it on its own page.</p>
+      <p><a href="https://loaitayem.itch.io/spriteslicer-animforge">See SpriteSlicer &amp; AnimForge on itch.io</a></p>
+    </article>
+  </main>
+  <footer class="wrap"><span>Fabroq · Forge Game-Dev Tools</span><a href="#main">Back to top ↑</a><span>© 2026 FABROQ LLC. <a href="https://loaitayem.github.io/fabroq-free-tools/terms/">Terms of use</a></span></footer>
+</body>
+</html>

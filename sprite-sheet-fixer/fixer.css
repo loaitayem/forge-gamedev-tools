@@ -1,0 +1,38 @@
+/* (c) 2026 FABROQ LLC. Terms of use: https://loaitayem.github.io/fabroq-free-tools/terms/ */
+[hidden] { display: none !important }
+#tool { padding-bottom: 1rem }
+#tool h2 { margin-top: 2.2rem }
+#workflow { padding-bottom: 2.5rem }
+#workflow h2 { margin-top: 2.2rem }
+.drop { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem 1.2rem; padding: 1.2rem; border: 2px dashed var(--line); border-radius: .85rem; color: var(--muted) }
+.drop.over { border-color: var(--accent); background: var(--panel) }
+.drop input { position: absolute; opacity: 0; width: 1px; height: 1px }
+.drop input:focus-visible ~ span { outline: 3px solid var(--warm); outline-offset: 5px }
+.drop label { cursor: pointer; font-weight: 650 }
+.quiet { font: inherit; font-weight: 650; color: var(--text); background: #1b2330; border: 1px solid var(--line); border-radius: .5rem; padding: .5rem .9rem; min-height: 2.75rem; min-width: 2.75rem; cursor: pointer }
+.quiet:hover { border-color: var(--accent) }
+button.button { font: inherit; font-weight: 700; border: 0; min-height: 2.75rem; cursor: pointer }
+button:disabled { opacity: .5; cursor: default }
+#say { max-width: none; font-size: 1.08rem; color: var(--text) }
+#say.bad { color: var(--warm) }
+.twin { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1rem }
+.twin canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; border-radius: .8rem .8rem 0 0; background: #263142 }
+.twin figcaption { padding: .6rem 1rem }
+.good { border-color: var(--accent) }
+.row, fieldset { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem 1.4rem; margin-top: 1rem; color: var(--muted) }
+fieldset { border: 1px solid var(--line); border-radius: .85rem; padding: .7rem 1.2rem 1rem; margin-inline: 0; min-width: 0 }
+select { max-width: 100%; min-width: 0 }
+legend { padding-inline: .4rem; color: var(--text); font-weight: 650 }
+fieldset label, .row label { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .3rem .5rem; max-width: 100% }
+select, input[type=number] { font: inherit; color: var(--text); background: #0e1218; border: 1px solid var(--line); border-radius: .4rem; padding: .35rem .5rem; min-height: 2.5rem }
+input[type=number] { width: 5.4rem }
+input[type=range] { accent-color: var(--accent); min-height: 2.5rem }
+input[type=checkbox] { width: 1.3rem; height: 1.3rem; accent-color: var(--accent) }
+.hint { color: var(--muted); font-size: .92rem }
+.sheet { display: grid; gap: 2px; margin-top: 1rem; overflow-x: auto; padding: 3px }
+.sheet button { padding: 0; border: 1px solid var(--line); background: #263142; cursor: pointer; line-height: 0; min-width: 2.75rem }
+.sheet button[aria-pressed=true] { outline: 3px solid var(--warm) }
+.sheet button.gone { opacity: .25 }
+.sheet canvas { width: 100%; height: auto; image-rendering: pixelated }
+@media (max-width: 34rem) { .twin { gap: .5rem } }
+fieldset p { flex-basis: 100%; margin: 0; max-width: none }

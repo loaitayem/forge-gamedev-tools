@@ -1,0 +1,167 @@
+/* (c) 2026 FABROQ LLC. Terms of use: https://loaitayem.github.io/fabroq-free-tools/terms/ */
+// Finds the frames of an uneven sprite sheet and lines them up. Pictures are { width, height, data } with RGBA bytes.
+// Nothing here touches the page, so that it can be tested by itself.
+
+export const MAX_SIDE = 8192, MAX_PIXELS = 4096 * 4096;
+const median = (list) => { const s = [...list].sort((a, b) => a - b); return s.length ? s[s.length >> 1] : 0; };
+
+/** 1 where the picture stands, 0 where the background is. A flat or two-coloured background is cleared from the edge inwards.
+ * How far a colour may differ from it is measured on the picture's own edge: a clean sheet gets next to no room, a noisy one what
+ * its noise needs. strength 28 is that measure; more or less moves it. pale: cleared pixels of a clean sheet that
+ * are not exactly the background's colour, every one of them. noisy: on such a sheet nobody can tell a pale detail from the noise; the page says so. */
+export function cutOut(img, { strength = 28, gaps = false } = {}) {
+  const { width: w, height: h, data: d } = img, n = w * h, on = new Uint8Array(n);
+  const edge = []; for (let x = 0; x < w; x++) edge.push(x, (h - 1) * w + x); for (let y = 1; y < h - 1; y++) edge.push(y * w, y * w + w - 1);
+  let clear = 0; for (const p of edge) if (d[p * 4 + 3] < 16) clear++;
+  for (let p = 0; p < n; p++) on[p] = d[p * 4 + 3] >= 16 ? 1 : 0;
+  if (clear * 2 >= edge.length) return { on, keys: [], pale: 0, noisy: false };
+  const count = new Map();
+  for (const p of edge) { const i = p * 4; if (d[i + 3] < 16) continue; const k = (d[i] >> 4) << 8 | (d[i + 1] >> 4) << 4 | d[i + 2] >> 4; const c = count.get(k) || [0, 0, 0, 0]; c[0]++; c[1] += d[i]; c[2] += d[i + 1]; c[3] += d[i + 2]; count.set(k, c); }
+  const top = [...count.values()].sort((a, b) => b[0] - a[0]);
+  const keys = top.slice(0, 2).filter((c, i) => i === 0 || c[0] > edge.length * 0.15).map((c) => [c[1] / c[0], c[2] / c[0], c[3] / c[0]]);
+  const off = (p) => { const i = p * 4; let best = 999; for (const k of keys) best = Math.min(best, Math.max(Math.abs(d[i] - k[0]), Math.abs(d[i + 1] - k[1]), Math.abs(d[i + 2] - k[2]))); return best; };
+  const noise = edge.filter((p) => d[p * 4 + 3] >= 16).map(off).filter((v) => v <= 48).sort((a, b) => a - b), usual = noise.length ? noise[Math.floor((noise.length - 1) * 0.99)] : 0;
+  const room = Math.max(2, Math.min(90, Math.max(4, usual * 1.5) + strength - 28)), back = (p) => d[p * 4 + 3] < 16 || off(p) <= room;
+  const done = () => { let pale = 0; for (let p = 0; p < n; p++) if (!on[p] && d[p * 4 + 3] && (d[p * 4 + 3] < 16 || off(p) > 0.01)) pale++; return { on, keys, pale: usual > 0.01 ? 0 : pale, noisy: usual > 0.01 }; };
+  if (gaps) { for (let p = 0; p < n; p++) if (back(p)) on[p] = 0; return done(); }
+  const seen = new Uint8Array(n), stack = new Int32Array(n); let top_ = 0;
+  const visit = (p) => { if (!seen[p] && back(p)) { seen[p] = 1; on[p] = 0; stack[top_++] = p; } };
+  for (const p of edge) visit(p);
+  while (top_) { const p = stack[--top_], x = p % w; if (x) visit(p - 1); if (x < w - 1) visit(p + 1); if (p >= w) visit(p - w); if (p < n - w) visit(p + w); }
+  return done();
+}
+export const TOO_LARGE = 'The original or the repaired sheet is too large. Both must fit within 8192 pixels per side and about 16 million pixels overall.';
+const fits = (w, h) => w <= MAX_SIDE && h <= MAX_SIDE && w * h <= MAX_PIXELS;
+
+/** The pieces that hang together, corner to corner as well. */
+function pieces(on, w, h, faint) {
+  const label = new Int32Array(w * h), stack = new Int32Array(w * h), out = [];
+  for (let s = 0; s < on.length; s++) {
+    if (!on[s] || label[s]) continue;
+    const id = out.length + 1; let t = 0, area = 0, x0 = w, y0 = h, x1 = 0, y1 = 0; stack[t++] = s; label[s] = id;
+    while (t) {
+      const p = stack[--t], x = p % w, y = (p - x) / w; area++; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+      for (let yy = Math.max(0, y - 1); yy <= Math.min(h - 1, y + 1); yy++) for (let xx = Math.max(0, x - 1); xx <= Math.min(w - 1, x + 1); xx++) { const q = yy * w + xx; if (on[q] && !label[q]) { label[q] = id; stack[t++] = q; } }
+    }
+    out.push({ ids: [id], area, x0, y0, x1, y1 });
+  }
+  // the soft edge of a drawing, too faint to be found by itself, belongs to it: eight pixels deep, so that a haze joins nothing
+  if (faint) {
+    let edge = []; for (let p = 0; p < on.length; p++) if (label[p]) { const x = p % w; if ((x && !label[p - 1]) || (x < w - 1 && !label[p + 1]) || (p >= w && !label[p - w]) || (p < on.length - w && !label[p + w])) edge.push(p); }
+    for (let round = 0; round < 8 && edge.length; round++) {
+      const next = []; for (const p of edge) { const x = p % w, y = (p - x) / w; for (let yy = Math.max(0, y - 1); yy <= Math.min(h - 1, y + 1); yy++) for (let xx = Math.max(0, x - 1); xx <= Math.min(w - 1, x + 1); xx++) { const q = yy * w + xx; if (label[q] || !faint(q)) continue; const o = out[(label[q] = label[p]) - 1]; o.x0 = Math.min(o.x0, xx); o.x1 = Math.max(o.x1, xx); o.y0 = Math.min(o.y0, yy); o.y1 = Math.max(o.y1, yy); next.push(q); } } edge = next;
+    }
+  }
+  return { label, out };
+}
+const join = (a, b) => { a.ids.push(...b.ids); a.area += b.area; a.x0 = Math.min(a.x0, b.x0); a.y0 = Math.min(a.y0, b.y0); a.x1 = Math.max(a.x1, b.x1); a.y1 = Math.max(a.y1, b.y1); };
+const gap = (a, b) => Math.hypot(Math.max(0, b.x0 - a.x1, a.x0 - b.x1), Math.max(0, b.y0 - a.y1, a.y0 - b.y1));
+
+/** Frames in reading order. Give cols and rows when frames touch each other; otherwise they are found by themselves. */
+// keep: the background stays in the picture (for a character with parts in the colour of the background).
+export function findFrames(img, { cols = 0, rows = 0, strength, gaps, keep = false } = {}) {
+  const { width: w, height: h } = img; if (!fits(w, h)) throw new RangeError(TOO_LARGE);
+  const { on, keys, pale, noisy } = cutOut(img, { strength: keep ? 0 : strength, gaps: gaps && !keep }), back = keep && keys.length ? keys[0].map(Math.round) : null; let label, groups = [], specks = 0, cut = 0; const joined = new Set();
+  if (cols > 0 && rows > 0) {
+    label = new Int32Array(w * h);
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+      const g = { ids: [r * cols + c + 1], area: 0, x0: w, y0: h, x1: -1, y1: -1, row: r, col: c };
+      for (let y = Math.round(r * h / rows); y < Math.round((r + 1) * h / rows); y++) for (let x = Math.round(c * w / cols); x < Math.round((c + 1) * w / cols); x++) { const p = y * w + x; if (!on[p] && (keys.length || !img.data[p * 4 + 3])) continue; label[p] = g.ids[0]; g.area++; if (x < g.x0) g.x0 = x; if (x > g.x1) g.x1 = x; if (y < g.y0) g.y0 = y; if (y > g.y1) g.y1 = y; }
+      if (g.area) groups.push(g);
+    }
+    // how many of the dividing lines go through a drawing, its soft pixels as well
+    const any = keys.length ? on : new Uint8Array(w * h); if (!keys.length) for (let p = 0; p < w * h; p++) any[p] = img.data[p * 4 + 3] ? 1 : 0;
+    for (let c = 1; c < cols; c++) { const x = Math.round(c * w / cols); let hit = 0; for (let y = 0; y < h && !hit; y++) if (x > 0 && x < w && any[y * w + x] && (any[y * w + x - 1] || (y && any[(y - 1) * w + x - 1]) || (y < h - 1 && any[(y + 1) * w + x - 1]))) hit = 1; cut += hit; }
+    for (let q = 1; q < rows; q++) { const y = Math.round(q * h / rows); let hit = 0; for (let x = 0; x < w && !hit; x++) if (y > 0 && y < h && any[y * w + x] && (any[(y - 1) * w + x] || (x && any[(y - 1) * w + x - 1]) || (x < w - 1 && any[(y - 1) * w + x + 1]))) hit = 1; cut += hit; }
+  } else {
+    const found = pieces(on, w, h, keys.length ? null : (p) => img.data[p * 4 + 3] > 0 && !on[p]); label = found.label; const all = found.out.sort((a, b) => b.area - a.area); if (!all.length) return { frames: [], cols: 0, rows: 0, specks: 0, cut: 0, lost: 0, pale: keep ? 0 : pale, noisy: noisy && !keep, joined: [], cleared: keys.length > 0 && !keep, back };
+    const big = median(all.filter((p) => p.area >= all[0].area * 0.25).map((p) => p.area)); let main = all.filter((p) => p.area >= big * 0.2); const small = all.filter((p) => p.area < big * 0.2);
+    const tall = median(main.map((p) => p.y1 - p.y0 + 1)), wide = median(main.map((p) => p.x1 - p.x0 + 1));
+    // a body in two parts, one above the other, is one frame
+    for (let i = 0; i < main.length; i++) for (let j = main.length - 1; j > i; j--) { const a = main[i], b = main[j]; const over = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0) + 1; const height = Math.max(a.y1, b.y1) - Math.min(a.y0, b.y0) + 1; if (over >= 0.6 * Math.min(a.x1 - a.x0 + 1, b.x1 - b.x0 + 1) && gap(a, b) <= tall * 0.15 && height <= tall * 1.6 && Math.min(a.area, b.area) < 0.45 * Math.max(a.area, b.area)) { join(a, b); joined.add(a); main.splice(j, 1); } }
+    // a loose hand, spark or eye goes to the nearest body; what lies far from every body is a speck
+    const home = main.map((m) => ({ ...m })); for (const s of small) { let best = -1, near = Infinity; home.forEach((m, i) => { const g = gap(m, s); if (g < near) { near = g; best = i; } }); if (near <= Math.max(3, 0.3 * Math.max(tall, wide)) && (s.area >= 3 || near <= 2)) join(main[best], s); else specks++; }
+    // a frame belongs to the row it shares height with, so that a high jump is no row of its own
+    for (const m of joined) m.joined = true;
+    main.sort((a, b) => a.y0 + a.y1 - b.y0 - b.y1); let line = [], lines = [];
+    for (const g of main) { if (line.length && Math.min(g.y1, median(line.map((q) => q.y1))) - Math.max(g.y0, median(line.map((q) => q.y0))) + 1 < Math.min(tall, g.y1 - g.y0 + 1) * 0.15) { lines.push(line); line = []; } line.push(g); } lines.push(line);
+    // one strip in which few frames are high in the air: no frame stands above another one, so it is one row
+    if (lines.length > 1) { const all = [...main].sort((a, b) => a.x0 - b.x0), apart = all.every((g, i) => !i || g.x0 > all[i - 1].x1 - wide * 0.25), sizes = lines.map((l) => l.length); if (apart && Math.min(...sizes) * 2 <= Math.max(...sizes)) lines = [all]; }
+    lines.forEach((l, r) => l.sort((a, b) => a.x0 + a.x1 - b.x0 - b.x1).forEach((g, c) => { g.row = r; g.col = c; groups.push(g); }));
+    rows = lines.length; cols = Math.max(...lines.map((l) => l.length));
+  }
+  const copied = new Uint8Array(w * h), from = new Uint32Array(img.data.buffer, img.data.byteOffset, w * h);
+  const frames = groups.map((g) => {
+    const fw = g.x1 - g.x0 + 1, fh = g.y1 - g.y0 + 1, data = new Uint8ClampedArray(fw * fh * 4), to = new Uint32Array(data.buffer), mine = new Set(g.ids);
+    for (let y = 0; y < fh; y++) for (let x = 0; x < fw; x++) { const p = (g.y0 + y) * w + g.x0 + x; if (label[p] ? (label[p] === g.ids[0] || mine.has(label[p])) : keep || !keys.length) { to[y * fw + x] = from[p]; copied[p] = 1; } }
+    return { row: g.row, col: g.col, x: g.x0, y: g.y0, width: fw, height: fh, data, inCell: g.x0 - g.col * w / cols };
+  });
+  // what is drawn (not the background) and was copied into no frame
+  let lost = 0; for (let p = 0; p < w * h; p++) if (!copied[p] && img.data[p * 4 + 3] && (!keys.length || on[p])) lost++;
+  return { frames, joined: groups.flatMap((g, i) => (g.joined ? [i + 1] : [])), lost, pale: keep ? 0 : pale, noisy: noisy && !keep, cols, rows, specks, cut, cleared: keys.length > 0 && !keep, back };
+}
+
+// from: the share of the height, counted from the top, where the counting begins
+const massX = (f, from = 0) => { let s = 0, m = 0; for (let y = Math.floor(f.height * from); y < f.height; y++) for (let x = 0; x < f.width; x++) { const a = f.data[(y * f.width + x) * 4 + 3]; s += a; m += a * x; } return s ? m / s : f.width / 2; };
+
+/** The point of every frame that must stand still, in the frame's own pixels: { ax, ay }. ay is the ground. unsure: the body was matched, but the feet stand elsewhere than in the other frames. */
+export function anchors(frames, { hold = 'body', height = 'feet' } = {}) {
+  const base = new Map(); for (const f of frames) base.set(f.row, Math.max(base.get(f.row) ?? 0, f.y + f.height));
+  const at = frames.map((f) => ({ ax: Math.round(hold === 'middle' ? f.width / 2 : massX(f, hold === 'body' ? 0.88 : 0)), ay: height === 'keep' ? base.get(f.row) - f.y : height === 'middle' ? Math.round(f.height / 2) : f.height }));
+  if (hold !== 'body') return at;
+  for (const row of new Set(frames.map((f) => f.row))) {
+    const list = frames.map((f, i) => i).filter((i) => frames[i].row === row); if (list.length < 2) continue;
+    const reach = Math.max(3, Math.round(0.3 * Math.max(...list.map((i) => frames[i].width)))), W = 2 * (Math.max(...list.map((i) => frames[i].width)) + reach) + 2, cx = W >> 1;
+    const lift = height === 'body' ? Math.max(2, Math.round(0.4 * Math.max(...list.map((i) => frames[i].height)))) : 0;
+    const up = Math.max(...list.map((i) => at[i].ay)) + lift, H = up + Math.max(...list.map((i) => frames[i].height - at[i].ay)) + lift + 1;
+    const step = Math.max(1, Math.round(Math.sqrt(median(list.map((i) => frames[i].width * frames[i].height)) / 5000)));
+    // the few dots of a frame that are compared: place from the anchor's row, colour and cover
+    const dots = list.map((i) => { const f = frames[i], o = []; for (let y = 0; y < f.height; y += step) for (let x = 0; x < f.width; x += step) { const k = (y * f.width + x) * 4; if (f.data[k + 3] > 15) o.push(x, y, f.data[k], f.data[k + 1], f.data[k + 2]); } return o; });
+    // the sum of all frames, drawn dot by dot at whole pixels, so that a finer place can still be told
+    for (let round = 0; round < 4; round++) {
+      const sum = new Float32Array(W * H * 4); const put = (j, sign) => { const o = dots[j], dx = cx - at[list[j]].ax, dy = up - at[list[j]].ay; for (let k = 0; k < o.length; k += 5) for (let v = 0; v < (lift ? step : 1); v++) for (let s = 0; s < step; s++) { const yy = o[k + 1] + dy + v; if (yy < 0 || yy >= H) continue; const p = (yy * W + o[k] + dx + s) * 4; sum[p] += sign; sum[p + 1] += sign * o[k + 2]; sum[p + 2] += sign * o[k + 3]; sum[p + 3] += sign * o[k + 4]; } };
+      list.forEach((_, j) => put(j, 1)); let moved = 0;
+      list.forEach((i, j) => {
+        put(j, -1); const o = dots[j], sx = at[i].ax, sy = at[i].ay;
+        const fit = (ax, ay) => { const dx = cx - ax, dy = up - ay; let s = 0; for (let k = 0; k < o.length; k += 5) { const x = o[k] + dx, y = o[k + 1] + dy; if (x < 0 || x >= W || y < 0 || y >= H) continue; const p = (y * W + x) * 4, c = sum[p]; if (c > 0) s += c * Math.max(0, 1 - (Math.abs(sum[p + 1] / c - o[k + 2]) + Math.abs(sum[p + 2] / c - o[k + 3]) + Math.abs(sum[p + 3] / c - o[k + 4])) / 255); } return s; };
+        const near = (n) => (n & 1 ? (n + 1) >> 1 : -(n >> 1)); let best = sx, high = sy, top = -1;
+        for (let a = 0; a <= 2 * reach; a++) { const ax = sx + near(a), s = fit(ax, high); if (s > top * 1.0005 + 1e-6) { top = s; best = ax; } }
+        // never so far that the frame would leave the field in the next round
+        best = Math.max(-reach, Math.min(frames[i].width + reach, best));
+        if (lift) { top = -1; for (let a = 0; a <= 2 * lift; a++) { const ay = sy + near(a); if (Math.abs(ay - frames[i].height) > lift) continue; const s = fit(best, ay); if (s > top * 1.0005 + 1e-6) { top = s; high = ay; } } }
+        if (best !== sx || high !== sy) { at[i].ax = best; at[i].ay = high; moved++; } put(j, 1);
+      });
+      if (!moved) break;
+    }
+    // Do no harm: when the frames fit nearly as well where they stood in the old sheet, a large move is not believed. A cape
+    // that swings from one side to the other could otherwise pull the body along.
+    if (list.every((i) => Number.isFinite(frames[i].inCell))) {
+      const all = () => { const sum = new Map(); let s = 0; list.forEach((i, j) => { const o = dots[j], dx = cx - at[i].ax, dy = up - at[i].ay; for (let k = 0; k < o.length; k += 5) { const p = (o[k + 1] + dy) * 4096 + o[k] + dx, seen = sum.get(p); if (seen) { for (const q of seen) s += Math.max(0, 1 - (Math.abs(q[0] - o[k + 2]) + Math.abs(q[1] - o[k + 3]) + Math.abs(q[2] - o[k + 4])) / 255); if (seen.length < 12) seen.push([o[k + 2], o[k + 3], o[k + 4]]); } else sum.set(p, [[o[k + 2], o[k + 3], o[k + 4]]]); } }); return s; };
+      const now = list.map((i) => at[i].ax), place = median(list.map((i) => at[i].ax + frames[i].inCell)), old = list.map((i) => Math.round(place - frames[i].inCell)), far = Math.max(...list.map((i, j) => Math.abs(now[j] - old[j])));
+      if (far > 0.25 * median(list.map((i) => frames[i].width)) && far > 2) { const ours = all(); list.forEach((i, j) => { at[i].ax = old[j]; }); if (all() < 0.7 * ours) list.forEach((i, j) => { at[i].ax = now[j]; }); }
+    }
+    const feet = list.map((i) => massX(frames[i], 0.88) - at[i].ax), usual = median(feet), far = Math.max(3, 0.3 * median(list.map((i) => frames[i].width))); list.forEach((i, j) => { at[i].unsure = Math.abs(feet[j] - usual) > far; });
+  }
+  return at;
+}
+
+/** Equal cells, every frame on its anchor. skip: numbers of frames left out; nudge: { number: [x, y] }. */
+export function layOut(found, at, { pad = 2, skip = new Set(), nudge = {} } = {}) {
+  const kept = found.frames.map((f, i) => ({ f, i, dx: nudge[i]?.[0] || 0, dy: nudge[i]?.[1] || 0 })).filter((k) => !skip.has(k.i)); if (!kept.length) return null;
+  const half = Math.max(1, ...kept.map(({ f, i, dx }) => Math.max(at[i].ax - dx, f.width - at[i].ax + dx))) + pad, up = Math.max(...kept.map(({ i, dy }) => at[i].ay - dy)), down = Math.max(...kept.map(({ f, i, dy }) => f.height - at[i].ay + dy));
+  const cw = 2 * half, ch = Math.max(1, up + down) + 2 * pad, rowsIn = [...new Set(kept.map((k) => k.f.row))], next = new Map(), cells = [];
+  for (const k of kept) { const row = rowsIn.indexOf(k.f.row), col = next.get(row) || 0; next.set(row, col + 1); cells.push({ index: k.i, row, col, x: half - at[k.i].ax + k.dx, y: pad + up - at[k.i].ay + k.dy }); }
+  return { cw, ch, cols: Math.max(...next.values()), rows: rowsIn.length, cells };
+}
+export function draw(found, plan) {
+  const width = plan.cols * plan.cw, height = plan.rows * plan.ch; if (!fits(width, height)) throw new RangeError(TOO_LARGE); const data = new Uint8ClampedArray(width * height * 4);
+  if (found.back) for (let p = 0; p < data.length; p += 4) { data[p] = found.back[0]; data[p + 1] = found.back[1]; data[p + 2] = found.back[2]; data[p + 3] = 255; }
+  for (const c of plan.cells) { const f = found.frames[c.index]; for (let y = 0; y < f.height; y++) { const o = ((c.row * plan.ch + c.y + y) * width + c.col * plan.cw + c.x) * 4; if (found.back) { for (let x = 0; x < f.width; x++) { const q = (y * f.width + x) * 4; if (f.data[q + 3]) data.set(f.data.subarray(q, q + 4), o + x * 4); } } else data.set(f.data.subarray(y * f.width * 4, (y + 1) * f.width * 4), o); } }
+  return { width, height, data };
+}
+/** How far the same point of the body wandered when the sheet is cut into equal cells, in pixels: { x, y }, the worst row. */
+export function wander(found, at, img) {
+  const cw = img.width / found.cols, ch = img.height / found.rows, by = new Map();
+  found.frames.forEach((f, i) => { const l = by.get(f.row) || []; l.push([f.x + at[i].ax - f.col * cw, f.y + at[i].ay - f.row * ch]); by.set(f.row, l); });
+  const spread = (k) => Math.max(0, ...[...by.values()].map((l) => Math.max(...l.map((p) => p[k])) - Math.min(...l.map((p) => p[k])))); return { x: Math.round(spread(0)), y: Math.round(spread(1)) };
+}

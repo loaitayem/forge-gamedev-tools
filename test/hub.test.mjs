@@ -279,9 +279,9 @@ test('Unique titles, descriptions and explanatory paragraphs across all nine gui
   }
 });
 
-test('Sitemap lists all ten canonical routes and robots.txt points to it', () => {
+test('Sitemap lists all eleven canonical routes and robots.txt points to it', () => {
   const urls = matches(read('sitemap.xml'), /<loc>([^<]+)<\/loc>/g);
-  assert.deepEqual(urls.sort(), routes.map(route => base + route).sort());
+  assert.deepEqual(urls.sort(), [...routes, 'sprite-sheet-fixer/'].map(route => base + route).sort());
   assert.equal(
     read('robots.txt').trim(),
     'User-agent: *\nAllow: /forge-gamedev-tools/\nSitemap: https://loaitayem.github.io/forge-gamedev-tools/sitemap.xml'

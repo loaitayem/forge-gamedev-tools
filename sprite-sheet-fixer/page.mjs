@@ -1,0 +1,87 @@
+/* (c) 2026 FABROQ LLC. Terms of use: https://loaitayem.github.io/fabroq-free-tools/terms/ */
+import { findFrames, anchors, layOut, draw, wander, MAX_SIDE, MAX_PIXELS, TOO_LARGE } from './fix.mjs';
+const $ = (id) => document.getElementById(id), many = (n, one, more = one + 's') => `${n} ${n === 1 ? one : more}`;
+let img = null, name = 'sprite-sheet', example = false, found = null, at = null, plan = null, out = null, was = null, skip = new Set(), nudge = {}, picked = -1, tick = 0, opening = false, playing = !matchMedia('(prefers-reduced-motion: reduce)').matches, turn = 0;
+const say = (text, bad = false) => { $('say').textContent = text; $('say').classList.toggle('bad', bad); };
+const canvasOf = (p) => { const c = document.createElement('canvas'); c.width = p.width; c.height = p.height; c.getContext('2d').putImageData(new ImageData(p.data, p.width, p.height), 0, 0); return c; };
+const num = (id, top) => Math.max(0, Math.min(top, Math.floor(Number($(id).value) || 0)));
+
+/** From the picture to the repaired sheet. find: look for the frames again; otherwise only their places change. */
+function work(find) {
+  if (!img) return;
+  try {
+    if (find) {
+      let cols = num('cols', 64), rows = num('rows', 64); if (cols || rows) { cols ||= 1; rows ||= 1; }
+      found = findFrames(img, { cols, rows, strength: num('strength', 90), gaps: $('gaps').checked, keep: $('keep').checked }); skip = new Set(); nudge = {}; picked = -1;
+    }
+    if (!found.frames.length) { const gone = found.pale ? ` Clearing the background also removed ${many(found.pale, 'pixel')} that ${found.pale === 1 ? 'was' : 'were'} very faint or close to the background colour.` : ''; found = plan = out = null; show(); return say('We couldn’t find any frames.' + gone + ' A transparent or solid-colour background works best. Try adjusting the Background slider, or enter the number of columns and rows.', true); }
+    at = anchors(found.frames, { hold: $('hold').value, height: $('height').value }); place();
+    const far = wander(found, at, img), px = Math.max(far.x, $('height').value === 'keep' ? 0 : far.y), n = found.frames.length;
+    const start = example ? 'This is a sample sheet. ' : '', notes = [], odd = at.flatMap((a, i) => (a.unsure ? [i + 1] : []));
+    if (found.cut) notes.push(`${many(found.cut, 'dividing line cuts', 'dividing lines cut')} through a drawing. Please check the number of columns and rows.`);
+    if (odd.length) notes.push(`Check the alignment of ${odd.length === 1 ? 'frame' : 'frames'} ${odd.join(', ')} below.`);
+    if (found.joined.length) notes.push(`We grouped separate pieces of artwork within ${found.joined.length === 1 ? 'frame' : 'frames'} ${found.joined.join(', ')}. If any of those pieces should be its own frame, enter the number of columns and rows.`);
+    if (found.pale) notes.push(`We also removed ${many(found.pale, 'pixel')} that ${found.pale === 1 ? 'was' : 'were'} very faint or close to the background colour. If part of the sprite is missing, move the Background slider left or turn on “keep the background”.`);
+    if (found.lost) notes.push(`${many(found.lost, 'pixel')} of your picture ${found.lost === 1 ? 'is' : 'are'} not in the new sheet.`);
+    if (found.specks) notes.push(`We left out ${many(found.specks, 'small shape')}. If a frame is missing, enter the number of columns and rows.`);
+    if (found.cleared) notes.push(found.noisy ? 'The background was cleared. It is not one even colour, so pale details at the outer edge of a drawing may be gone too. If something is missing, move the Background slider left or turn on “keep the background”.' : 'The background was cleared.');
+    say(start + (n === 1 ? 'We found only one frame. If you expected more, enter the number of columns and rows below. A transparent or solid-colour background works best.' : px > 0 ? `${many(n, 'frame')} found. We estimate they are off by up to ${many(px, 'pixel')}. Compare the original with the lined-up version before you save.` : `${many(n, 'frame')} found, and they seem to be in line already.`)
+      + notes.map((t) => ' ' + t).join(''), n === 1 || found.cut > 0 || found.lost > 0 || found.pale > 0 || odd.length > 0 || found.joined.length > 0);
+  } catch (e) { found = plan = out = null; show(); say(e instanceof RangeError ? TOO_LARGE : 'This picture could not be worked on. Please try another one.', true); }
+}
+function place() {
+  plan = layOut(found, at, { pad: num('pad', 64), skip, nudge }); out = plan ? canvasOf(draw(found, plan)) : null; show();
+}
+function show() {
+  $('save').disabled = !out || opening; $('one').hidden = picked < 0 || !found; const box = $('sheet'); box.replaceChildren();
+  if (!found) { $('facts').textContent = $('engine').textContent = ''; $('whichrow').hidden = true; return; }
+  const rowsIn = [...new Set(found.frames.map((f) => f.row))], old = $('row').value; $('whichrow').hidden = rowsIn.length < 2; $('row').replaceChildren(...rowsIn.map((r, i) => new Option('row ' + (i + 1), r))); if (rowsIn.includes(Number(old)) && old !== '') $('row').value = old;
+  $('facts').textContent = plan ? `${many(plan.cols, 'column')}, ${many(plan.rows, 'row')}. Each cell is ${plan.cw} × ${plan.ch} pixels; the whole sheet is ${out.width} × ${out.height} pixels. ${plan.cells.length < plan.cols * plan.rows ? 'Shorter rows end with empty cells. ' : ''}Select a frame to adjust its position or leave it out.` : 'All frames are left out. Select a frame, then choose “Bring this frame back”.';
+  $('engine').textContent = plan ? `In Godot: Hframes ${plan.cols}, Vframes ${plan.rows}` : '';
+  box.style.gridTemplateColumns = `repeat(${Math.max(...found.frames.map((f) => f.col)) + 1}, minmax(2.75rem, ${Math.min(180, plan ? plan.cw * 2 : 90)}px))`;
+  const cellOf = new Map((plan ? plan.cells : []).map((c) => [c.index, c]));
+  found.frames.forEach((f, i) => {
+    const b = document.createElement('button'), c = cellOf.get(i); b.type = 'button'; b.dataset.i = i; b.setAttribute('aria-pressed', String(i === picked)); b.setAttribute('aria-label', `Frame ${i + 1}${c ? '' : ', left out'}`); b.style.gridRow = rowsIn.indexOf(f.row) + 1; b.style.gridColumn = f.col + 1; b.classList.toggle('gone', !c);
+    const v = document.createElement('canvas'); v.width = c ? plan.cw : f.width; v.height = c ? plan.ch : f.height; if (c) v.getContext('2d').drawImage(out, c.col * plan.cw, c.row * plan.ch, plan.cw, plan.ch, 0, 0, plan.cw, plan.ch); else v.getContext('2d').drawImage(canvasOf(f), 0, 0); b.append(v); box.append(b);
+  });
+  if (picked >= 0) { $('onename').textContent = `Frame ${picked + 1}`; $('out').textContent = skip.has(picked) ? 'Bring this frame back' : 'Leave this frame out'; for (const m of document.querySelectorAll('[data-move]')) m.disabled = skip.has(picked); }
+  paint();
+}
+/** Both animations, at the same size: what an engine shows when it cuts the old sheet into equal cells, and the new sheet. */
+function paint() {
+  const a = $('before').getContext('2d'), b = $('after').getContext('2d'); for (const g of [a, b]) { g.imageSmoothingEnabled = false; g.clearRect(0, 0, g.canvas.width, g.canvas.height); }
+  if (!found || !plan) return; const row = $('row').value === '' ? found.frames[0].row : Number($('row').value), cells = plan.cells.filter((c) => found.frames[c.index].row === row); if (!cells.length) return;
+  const c = cells[((tick % cells.length) + cells.length) % cells.length], f = found.frames[c.index], ow = img.width / found.cols, oh = img.height / found.rows, W = a.canvas.width, H = a.canvas.height, z = Math.min(W / Math.max(ow, plan.cw), H / Math.max(oh, plan.ch)), s = z >= 1 ? Math.floor(z) : z;
+  const put = (g, src, x, y, w, h) => g.drawImage(src, x, y, w, h, Math.round((W - w * s) / 2), Math.round((H - h * s) / 2), Math.round(w * s), Math.round(h * s));
+  put(a, was, f.col * ow, f.row * oh, ow, oh); put(b, out, c.col * plan.cw, c.row * plan.ch, plan.cw, plan.ch);
+}
+async function take(blob, title, isExample = false) {
+  const mine = ++turn, stop = (text) => { if (mine !== turn) return; opening = false; img = found = plan = out = null; show(); say(text, true); }; opening = true; say('Working on your picture.'); $('save').disabled = true; let map;
+  try { map = await createImageBitmap(blob, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); } catch { return stop('This file could not be opened as a picture. PNG, WebP, GIF and JPG work.'); }
+  if (mine !== turn) return; if (map.width > MAX_SIDE || map.height > MAX_SIDE || map.width * map.height > MAX_PIXELS) return stop(TOO_LARGE);
+  const c = document.createElement('canvas'); c.width = map.width; c.height = map.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(map, 0, 0);
+  img = g.getImageData(0, 0, c.width, c.height); was = c; example = isExample; name = title.replace(/\.[a-z0-9]+$/i, '').replace(/[^\w-]+/g, '-').slice(0, 60) || 'sprite-sheet'; tick = 0; $('cols').value = $('rows').value = '';
+  await new Promise((r) => setTimeout(r)); if (mine === turn) { opening = false; work(true); }
+}
+async function showExample() {
+  const mine = ++turn, i = new Image(); opening = true; $('save').disabled = true; i.src = 'uneven-knight.png'; try { await i.decode(); } catch { if (mine === turn) { opening = false; show(); say('Choose a sprite sheet to begin.'); } return; } if (mine !== turn) return;
+  const c = document.createElement('canvas'); c.width = i.naturalWidth; c.height = i.naturalHeight; c.getContext('2d').drawImage(i, 0, 0); c.toBlob((b) => mine === turn && take(b, 'example-knight', true));
+}
+$('file').addEventListener('change', (e) => { const f = e.target.files[0]; if (f) take(f, f.name); e.target.value = ''; });
+$('again').addEventListener('click', showExample);
+for (const t of ['dragenter', 'dragover']) addEventListener(t, (e) => { if (e.dataTransfer?.types.includes('Files')) { e.preventDefault(); $('drop').classList.add('over'); } });
+addEventListener('dragleave', (e) => { if (!e.relatedTarget) $('drop').classList.remove('over'); });
+addEventListener('drop', (e) => { const f = e.dataTransfer?.files[0]; $('drop').classList.remove('over'); if (f) { e.preventDefault(); take(f, f.name); } });
+addEventListener('paste', (e) => { const f = [...(e.clipboardData?.files || [])].find((x) => x.type.startsWith('image/')); if (f) take(f, 'pasted-sheet'); });
+for (const id of ['cols', 'rows', 'strength', 'gaps', 'keep']) $(id).addEventListener('change', () => work(true));
+for (const id of ['hold', 'height', 'pad']) $(id).addEventListener('change', () => work(false));
+$('row').addEventListener('change', () => { tick = 0; paint(); });
+$('fps').addEventListener('input', () => { $('fpsout').textContent = $('fps').value; });
+const setPlay = (on) => { playing = on; $('play').textContent = on ? 'Pause' : 'Play'; };
+$('play').addEventListener('click', () => setPlay(!playing)); $('back').addEventListener('click', () => { setPlay(false); tick--; paint(); }); $('on').addEventListener('click', () => { setPlay(false); tick++; paint(); });
+$('sheet').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; picked = Number(b.dataset.i) === picked ? -1 : Number(b.dataset.i); show(); $('sheet').querySelector(`[data-i="${b.dataset.i}"]`)?.focus(); });
+for (const m of document.querySelectorAll('[data-move]')) m.addEventListener('click', () => { const [x, y] = m.dataset.move.split(',').map(Number), n = nudge[picked] || [0, 0]; nudge[picked] = [n[0] + x, n[1] + y]; try { place(); } catch { nudge[picked] = n; place(); say('The frame can’t move any further that way. The sheet would become too large.', true); } });
+$('out').addEventListener('click', () => { if (skip.has(picked)) skip.delete(picked); else skip.add(picked); place(); });
+$('save').addEventListener('click', () => { const title = name + '-lined-up.png'; if (out && !opening) out.toBlob((b) => { if (!b) return say('The sheet could not be saved. Please try a smaller one.', true); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = title; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 30000); say(`Download requested as ${a.download}.`); }, 'image/png'); });
+let last = 0; const loop = (t) => { if (playing && t - last >= 1000 / Number($('fps').value)) { last = t; tick++; paint(); } requestAnimationFrame(loop); };
+setPlay(playing); requestAnimationFrame(loop); showExample();
