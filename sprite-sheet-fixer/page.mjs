@@ -16,11 +16,13 @@ function work(find) {
     }
     if (!found.frames.length) { const gone = found.pale ? ` Clearing the background also removed ${many(found.pale, 'pixel')} that ${found.pale === 1 ? 'was' : 'were'} very faint or close to the background colour.` : ''; found = plan = out = null; show(); return say('We couldn’t find any frames.' + gone + ' A transparent or solid-colour background works best. Try adjusting the Background slider, or enter the number of columns and rows.', true); }
     at = anchors(found.frames, { hold: $('hold').value, height: $('height').value }); place();
-    const far = wander(found, at, img), px = Math.max(far.x, $('height').value === 'keep' ? 0 : far.y), n = found.frames.length;
+    const far = wander(found, at, img), px = Math.max(far.x, $('height').value === 'keep' ? 0 : far.y), n = found.frames.filter((f) => !f.blank).length, blank = found.frames.filter((f, i) => f.blank && !skip.has(i)).length;
     const start = example ? 'This is a sample sheet. ' : '', notes = [], odd = at.flatMap((a, i) => (a.unsure ? [i + 1] : []));
     if (found.cut) notes.push(`${many(found.cut, 'dividing line cuts', 'dividing lines cut')} through a drawing. Please check the number of columns and rows.`);
     if (odd.length) notes.push(`Check the alignment of ${odd.length === 1 ? 'frame' : 'frames'} ${odd.join(', ')} below.`);
     if (found.joined.length) notes.push(`We grouped separate pieces of artwork within ${found.joined.length === 1 ? 'frame' : 'frames'} ${found.joined.join(', ')}. If any of those pieces should be its own frame, enter the number of columns and rows.`);
+    if (found.wide?.length) notes.push(`There is a wide gap before ${found.wide.length === 1 ? 'frame' : 'frames'} ${found.wide.join(', ')}. If a cell is empty there on purpose, enter the number of columns and rows, so that the pause stays in the animation.`);
+    if (blank) notes.push(`${many(blank, 'empty cell')} ${blank === 1 ? 'is' : 'are'} kept as ${blank === 1 ? 'a pause' : 'pauses'}. To remove ${blank === 1 ? 'it' : 'one'}, select it below and choose “Leave this frame out”.`);
     if (found.pale) notes.push(`We also removed ${many(found.pale, 'pixel')} that ${found.pale === 1 ? 'was' : 'were'} very faint or close to the background colour. If part of the sprite is missing, move the Background slider left or turn on “keep the background”.`);
     if (found.lost) notes.push(`${many(found.lost, 'pixel')} of your picture ${found.lost === 1 ? 'is' : 'are'} not in the new sheet.`);
     if (found.specks) notes.push(`We left out ${many(found.specks, 'small shape')}. If a frame is missing, enter the number of columns and rows.`);
@@ -41,10 +43,10 @@ function show() {
   box.style.gridTemplateColumns = `repeat(${Math.max(...found.frames.map((f) => f.col)) + 1}, minmax(2.75rem, ${Math.min(180, plan ? plan.cw * 2 : 90)}px))`;
   const cellOf = new Map((plan ? plan.cells : []).map((c) => [c.index, c]));
   found.frames.forEach((f, i) => {
-    const b = document.createElement('button'), c = cellOf.get(i); b.type = 'button'; b.dataset.i = i; b.setAttribute('aria-pressed', String(i === picked)); b.setAttribute('aria-label', `Frame ${i + 1}${c ? '' : ', left out'}`); b.style.gridRow = rowsIn.indexOf(f.row) + 1; b.style.gridColumn = f.col + 1; b.classList.toggle('gone', !c);
+    const b = document.createElement('button'), c = cellOf.get(i); b.type = 'button'; b.dataset.i = i; b.setAttribute('aria-pressed', String(i === picked)); b.setAttribute('aria-label', `Frame ${i + 1}${f.blank ? ', empty' : ''}${c ? '' : ', left out'}`); b.style.gridRow = rowsIn.indexOf(f.row) + 1; b.style.gridColumn = f.col + 1; b.classList.toggle('gone', !c);
     const v = document.createElement('canvas'); v.width = c ? plan.cw : f.width; v.height = c ? plan.ch : f.height; if (c) v.getContext('2d').drawImage(out, c.col * plan.cw, c.row * plan.ch, plan.cw, plan.ch, 0, 0, plan.cw, plan.ch); else v.getContext('2d').drawImage(canvasOf(f), 0, 0); b.append(v); box.append(b);
   });
-  if (picked >= 0) { $('onename').textContent = `Frame ${picked + 1}`; $('out').textContent = skip.has(picked) ? 'Bring this frame back' : 'Leave this frame out'; for (const m of document.querySelectorAll('[data-move]')) m.disabled = skip.has(picked); }
+  if (picked >= 0) { $('onename').textContent = `Frame ${picked + 1}`; $('out').textContent = skip.has(picked) ? 'Bring this frame back' : 'Leave this frame out'; for (const m of document.querySelectorAll('[data-move]')) m.disabled = skip.has(picked) || !!found.frames[picked].blank; }
   paint();
 }
 /** Both animations, at the same size: what an engine shows when it cuts the old sheet into equal cells, and the new sheet.
@@ -100,6 +102,7 @@ for (const m of document.querySelectorAll('[data-move]')) m.addEventListener('cl
 for (const type of ['click', 'input', 'change']) addEventListener(type, (e) => { if (e.target !== $('after')) letGo?.(); }, true);
 $('after').addEventListener('pointerdown', (e) => {
   if (letGo || e.button || !view || (e.pointerType !== 'mouse' && playing)) return; e.preventDefault(); if (playing) setPlay(false);
+  if (found.frames[view.index].blank) { picked = view.index; return show(); } // nothing to move in an empty cell
   const c = $('after'), from = view, whose = found, step = c.width / c.getBoundingClientRect().width / from.scale, x = e.clientX, y = e.clientY, hear = new AbortController(), on = (type, act) => c.addEventListener(type, (q) => { if (q.pointerId === e.pointerId) act(q); }, { signal: hear.signal });
   const end = (keep) => { const d = drag; hear.abort(); drag = letGo = null; if (!keep || found !== whose) return paint(); picked = from.index; if (d.x || d.y) shift(picked, d.x, d.y); else show(); };
   drag = { x: 0, y: 0 }; letGo = () => end(false); c.setPointerCapture(e.pointerId);
@@ -107,7 +110,7 @@ $('after').addEventListener('pointerdown', (e) => {
   on('pointerup', () => end(true)); on('pointercancel', () => end(false)); on('lostpointercapture', () => end(false));
 });
 $('ghost').addEventListener('change', paint);
-$('out').addEventListener('click', () => { if (skip.has(picked)) skip.delete(picked); else { goTo(picked); skip.add(picked); } place(); goTo(picked); });
+$('out').addEventListener('click', () => { if (skip.has(picked)) skip.delete(picked); else { goTo(picked); skip.add(picked); } work(false); goTo(picked); });
 const hand = (blob, title, then = '') => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = title; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 30000); say(`Download requested as ${title}.${then}`); };
 const picture = (use) => { if (out && !opening) out.toBlob((b) => (b ? use(b) : say('The sheet could not be saved. Please try a smaller one.', true)), 'image/png'); };
 $('save').addEventListener('click', () => { const title = name + '-lined-up.png'; picture((b) => hand(b, title)); });

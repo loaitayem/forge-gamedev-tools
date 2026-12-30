@@ -62,13 +62,15 @@ const gap = (a, b) => Math.hypot(Math.max(0, b.x0 - a.x1, a.x0 - b.x1), Math.max
 export function findFrames(img, { cols = 0, rows = 0, strength, gaps, keep = false } = {}) {
   const { width: w, height: h } = img; if (!fits(w, h)) throw new RangeError(TOO_LARGE);
   const { on, keys, pale, noisy } = cutOut(img, { strength: keep ? 0 : strength, gaps: gaps && !keep }), back = keep && keys.length ? keys[0].map(Math.round) : null; let label, groups = [], specks = 0, cut = 0; const joined = new Set();
-  if (cols > 0 && rows > 0) {
+  const grid = cols > 0 && rows > 0;
+  if (grid) {
     label = new Int32Array(w * h);
-    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    // a cell left empty before or between drawings is a pause in the animation and stays; empty cells at the end of a row only fill it up
+    for (let r = 0; r < rows; r++) { let pause = []; for (let c = 0; c < cols; c++) {
       const g = { ids: [r * cols + c + 1], area: 0, x0: w, y0: h, x1: -1, y1: -1, row: r, col: c };
       for (let y = Math.round(r * h / rows); y < Math.round((r + 1) * h / rows); y++) for (let x = Math.round(c * w / cols); x < Math.round((c + 1) * w / cols); x++) { const p = y * w + x; if (!on[p] && (keys.length || !img.data[p * 4 + 3])) continue; label[p] = g.ids[0]; g.area++; if (x < g.x0) g.x0 = x; if (x > g.x1) g.x1 = x; if (y < g.y0) g.y0 = y; if (y > g.y1) g.y1 = y; }
-      if (g.area) groups.push(g);
-    }
+      if (g.area) { groups.push(...pause, g); pause = []; } else pause.push({ ...g, blank: true, x0: Math.round(c * w / cols), y0: Math.round(r * h / rows), x1: Math.round(c * w / cols), y1: Math.round(r * h / rows) });
+    } }
     // how many of the dividing lines go through a drawing, its soft pixels as well
     const any = keys.length ? on : new Uint8Array(w * h); if (!keys.length) for (let p = 0; p < w * h; p++) any[p] = img.data[p * 4 + 3] ? 1 : 0;
     for (let c = 1; c < cols; c++) { const x = Math.round(c * w / cols); let hit = 0; for (let y = 0; y < h && !hit; y++) if (x > 0 && x < w && any[y * w + x] && (any[y * w + x - 1] || (y && any[(y - 1) * w + x - 1]) || (y < h - 1 && any[(y + 1) * w + x - 1]))) hit = 1; cut += hit; }
@@ -93,19 +95,24 @@ export function findFrames(img, { cols = 0, rows = 0, strength, gaps, keep = fal
   const copied = new Uint8Array(w * h), from = new Uint32Array(img.data.buffer, img.data.byteOffset, w * h);
   const frames = groups.map((g) => {
     const fw = g.x1 - g.x0 + 1, fh = g.y1 - g.y0 + 1, data = new Uint8ClampedArray(fw * fh * 4), to = new Uint32Array(data.buffer), mine = new Set(g.ids);
-    for (let y = 0; y < fh; y++) for (let x = 0; x < fw; x++) { const p = (g.y0 + y) * w + g.x0 + x; if (label[p] ? (label[p] === g.ids[0] || mine.has(label[p])) : keep || !keys.length) { to[y * fw + x] = from[p]; copied[p] = 1; } }
-    return { row: g.row, col: g.col, x: g.x0, y: g.y0, width: fw, height: fh, data, inCell: g.x0 - g.col * w / cols };
+    if (!g.blank) for (let y = 0; y < fh; y++) for (let x = 0; x < fw; x++) { const p = (g.y0 + y) * w + g.x0 + x; if (label[p] ? (label[p] === g.ids[0] || mine.has(label[p])) : keep || !keys.length) { to[y * fw + x] = from[p]; copied[p] = 1; } }
+    return { ...(g.blank ? { blank: true } : {}), row: g.row, col: g.col, x: g.x0, y: g.y0, width: fw, height: fh, data, inCell: g.x0 - g.col * w / cols };
   });
   // what is drawn (not the background) and was copied into no frame
+  // found by themselves: a gap nearly twice as wide as usual may be an empty cell on purpose; the numbers of the frames behind such gaps
+  const wide = []; if (!grid) for (const r of new Set(groups.map((g) => g.row))) { const l = groups.map((g, i) => ({ i, mid: g.x0 + g.x1, row: g.row })).filter((g) => g.row === r), d = l.slice(1).map((g, k) => g.mid - l[k].mid); if (d.length > 1) d.forEach((v, k) => { if (v > 1.7 * median(d)) wide.push(l[k + 1].i + 1); }); }
   let lost = 0; for (let p = 0; p < w * h; p++) if (!copied[p] && img.data[p * 4 + 3] && (!keys.length || on[p])) lost++;
-  return { frames, joined: groups.flatMap((g, i) => (g.joined ? [i + 1] : [])), lost, pale: keep ? 0 : pale, noisy: noisy && !keep, cols, rows, specks, cut, cleared: keys.length > 0 && !keep, back };
+  return { frames, wide, joined: groups.flatMap((g, i) => (g.joined ? [i + 1] : [])), lost, pale: keep ? 0 : pale, noisy: noisy && !keep, cols, rows, specks, cut, cleared: keys.length > 0 && !keep, back };
 }
 
 // from: the share of the height, counted from the top, where the counting begins
 const massX = (f, from = 0) => { let s = 0, m = 0; for (let y = Math.floor(f.height * from); y < f.height; y++) for (let x = 0; x < f.width; x++) { const a = f.data[(y * f.width + x) * 4 + 3]; s += a; m += a * x; } return s ? m / s : f.width / 2; };
 
 /** The point of every frame that must stand still, in the frame's own pixels: { ax, ay }. ay is the ground. unsure: the body was matched, but the feet stand elsewhere than in the other frames. */
-export function anchors(frames, { hold = 'body', height = 'feet' } = {}) {
+export function anchors(all, options) {
+  const drawn = anchorsOf(all.filter((f) => !f.blank), options); let n = 0; return all.map((f) => (f.blank ? { ax: 0, ay: 1 } : drawn[n++]));
+}
+function anchorsOf(frames, { hold = 'body', height = 'feet' } = {}) {
   const base = new Map(); for (const f of frames) base.set(f.row, Math.max(base.get(f.row) ?? 0, f.y + f.height));
   const at = frames.map((f) => ({ ax: Math.round(hold === 'middle' ? f.width / 2 : massX(f, hold === 'body' ? 0.88 : 0)), ay: height === 'keep' ? base.get(f.row) - f.y : height === 'middle' ? Math.round(f.height / 2) : f.height }));
   if (hold !== 'body') return at;
@@ -147,8 +154,10 @@ export function anchors(frames, { hold = 'body', height = 'feet' } = {}) {
 
 /** Equal cells, every frame on its anchor. skip: numbers of frames left out; nudge: { number: [x, y] }. */
 export function layOut(found, at, { pad = 2, skip = new Set(), nudge = {} } = {}) {
-  const kept = found.frames.map((f, i) => ({ f, i, dx: nudge[i]?.[0] || 0, dy: nudge[i]?.[1] || 0 })).filter((k) => !skip.has(k.i)); if (!kept.length) return null;
-  const half = Math.max(1, ...kept.map(({ f, i, dx }) => Math.max(at[i].ax - dx, f.width - at[i].ax + dx))) + pad, up = Math.max(...kept.map(({ i, dy }) => at[i].ay - dy)), down = Math.max(...kept.map(({ f, i, dy }) => f.height - at[i].ay + dy));
+  const kept = found.frames.map((f, i) => ({ f, i, dx: (!f.blank && nudge[i]?.[0]) || 0, dy: (!f.blank && nudge[i]?.[1]) || 0 })).filter((k) => !skip.has(k.i)); if (!kept.length) return null;
+  // an empty cell is as large as the others and never makes them larger
+  const drawn = kept.some((k) => !k.f.blank) ? kept.filter((k) => !k.f.blank) : kept;
+  const half = Math.max(1, ...drawn.map(({ f, i, dx }) => Math.max(at[i].ax - dx, f.width - at[i].ax + dx))) + pad, up = Math.max(...drawn.map(({ i, dy }) => at[i].ay - dy)), down = Math.max(...drawn.map(({ f, i, dy }) => f.height - at[i].ay + dy));
   // an even height too: a drawing whose middle falls between two pixels is shown blurred by engines that centre it
   const tall = Math.max(1, up + down), top = pad + (tall & 1), cw = 2 * half, ch = tall + top + pad, rowsIn = [...new Set(kept.map((k) => k.f.row))], next = new Map(), cells = [];
   for (const k of kept) { const row = rowsIn.indexOf(k.f.row), col = next.get(row) || 0; next.set(row, col + 1); cells.push({ index: k.i, row, col, x: half - at[k.i].ax + k.dx, y: top + up - at[k.i].ay + k.dy }); }
@@ -157,13 +166,13 @@ export function layOut(found, at, { pad = 2, skip = new Set(), nudge = {} } = {}
 export function draw(found, plan) {
   const width = plan.cols * plan.cw, height = plan.rows * plan.ch; if (!fits(width, height)) throw new RangeError(TOO_LARGE); const data = new Uint8ClampedArray(width * height * 4);
   if (found.back) for (let p = 0; p < data.length; p += 4) { data[p] = found.back[0]; data[p + 1] = found.back[1]; data[p + 2] = found.back[2]; data[p + 3] = 255; }
-  for (const c of plan.cells) { const f = found.frames[c.index]; for (let y = 0; y < f.height; y++) { const o = ((c.row * plan.ch + c.y + y) * width + c.col * plan.cw + c.x) * 4; if (found.back) { for (let x = 0; x < f.width; x++) { const q = (y * f.width + x) * 4; if (f.data[q + 3]) data.set(f.data.subarray(q, q + 4), o + x * 4); } } else data.set(f.data.subarray(y * f.width * 4, (y + 1) * f.width * 4), o); } }
+  for (const c of plan.cells) { const f = found.frames[c.index]; if (f.blank) continue; for (let y = 0; y < f.height; y++) { const o = ((c.row * plan.ch + c.y + y) * width + c.col * plan.cw + c.x) * 4; if (found.back) { for (let x = 0; x < f.width; x++) { const q = (y * f.width + x) * 4; if (f.data[q + 3]) data.set(f.data.subarray(q, q + 4), o + x * 4); } } else data.set(f.data.subarray(y * f.width * 4, (y + 1) * f.width * 4), o); } }
   return { width, height, data };
 }
 /** How far the same point of the body wandered when the sheet is cut into equal cells, in pixels: { x, y }, the worst row. */
 export function wander(found, at, img) {
   const cw = img.width / found.cols, ch = img.height / found.rows, by = new Map();
-  found.frames.forEach((f, i) => { const l = by.get(f.row) || []; l.push([f.x + at[i].ax - f.col * cw, f.y + at[i].ay - f.row * ch]); by.set(f.row, l); });
+  found.frames.forEach((f, i) => { if (f.blank) return; const l = by.get(f.row) || []; l.push([f.x + at[i].ax - f.col * cw, f.y + at[i].ay - f.row * ch]); by.set(f.row, l); });
   const spread = (k) => Math.max(0, ...[...by.values()].map((l) => Math.max(...l.map((p) => p[k])) - Math.min(...l.map((p) => p[k])))); return { x: Math.round(spread(0)), y: Math.round(spread(1)) };
 }
 
