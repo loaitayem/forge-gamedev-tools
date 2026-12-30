@@ -1,7 +1,7 @@
 /* (c) 2026 FABROQ LLC. Terms of use: https://loaitayem.github.io/fabroq-free-tools/terms/ */
 import { findFrames, anchors, layOut, draw, wander, godotScene, zip, MAX_SIDE, MAX_PIXELS, TOO_LARGE } from './fix.mjs';
 const $ = (id) => document.getElementById(id), many = (n, one, more = one + 's') => `${n} ${n === 1 ? one : more}`;
-let img = null, name = 'sprite-sheet', example = false, found = null, at = null, plan = null, out = null, was = null, skip = new Set(), nudge = {}, picked = -1, tick = 0, opening = false, playing = !matchMedia('(prefers-reduced-motion: reduce)').matches, turn = 0;
+let img = null, name = 'sprite-sheet', example = false, found = null, at = null, plan = null, out = null, was = null, skip = new Set(), nudge = {}, picked = -1, view = null, drag = null, letGo = null, tick = 0, opening = false, playing = !matchMedia('(prefers-reduced-motion: reduce)').matches, turn = 0;
 const say = (text, bad = false) => { $('say').textContent = text; $('say').classList.toggle('bad', bad); };
 const canvasOf = (p) => { const c = document.createElement('canvas'); c.width = p.width; c.height = p.height; c.getContext('2d').putImageData(new ImageData(p.data, p.width, p.height), 0, 0); return c; };
 const num = (id, top) => Math.max(0, Math.min(top, Math.floor(Number($(id).value) || 0)));
@@ -37,7 +37,7 @@ function show() {
   if (!found) { $('facts').textContent = $('engine').textContent = ''; $('whichrow').hidden = true; paint(); return; }
   const rowsIn = [...new Set(found.frames.map((f) => f.row))], old = $('row').value; $('whichrow').hidden = rowsIn.length < 2; $('row').replaceChildren(...rowsIn.map((r, i) => new Option('row ' + (i + 1), r))); if (rowsIn.includes(Number(old)) && old !== '') $('row').value = old;
   $('facts').textContent = plan ? `${many(plan.cols, 'column')}, ${many(plan.rows, 'row')}. Each cell is ${plan.cw} × ${plan.ch} pixels; the whole sheet is ${out.width} × ${out.height} pixels. ${plan.cells.length < plan.cols * plan.rows ? 'Shorter rows end with empty cells. ' : ''}Select a frame to adjust its position or leave it out.` : 'All frames are left out. Select a frame, then choose “Bring this frame back”.';
-  $('engine').textContent = plan ? `In Godot: Hframes ${plan.cols}, Vframes ${plan.rows}` : '';
+  $('engine').textContent = plan ? `In Godot: Hframes ${plan.cols}, Vframes ${plan.rows}.${plan.rows > 1 ? ' In the saved scene, each row becomes an animation. The first row plays on start.' : ''}` : '';
   box.style.gridTemplateColumns = `repeat(${Math.max(...found.frames.map((f) => f.col)) + 1}, minmax(2.75rem, ${Math.min(180, plan ? plan.cw * 2 : 90)}px))`;
   const cellOf = new Map((plan ? plan.cells : []).map((c) => [c.index, c]));
   found.frames.forEach((f, i) => {
@@ -47,18 +47,32 @@ function show() {
   if (picked >= 0) { $('onename').textContent = `Frame ${picked + 1}`; $('out').textContent = skip.has(picked) ? 'Bring this frame back' : 'Leave this frame out'; for (const m of document.querySelectorAll('[data-move]')) m.disabled = skip.has(picked); }
   paint();
 }
-/** Both animations, at the same size: what an engine shows when it cuts the old sheet into equal cells, and the new sheet. */
+/** Both animations, at the same size: what an engine shows when it cuts the old sheet into equal cells, and the new sheet.
+ *  While it stands still, the new one also shows the frame before it, faintly, and the line on which the feet stand. */
 function paint() {
   const a = $('before').getContext('2d'), b = $('after').getContext('2d'); for (const g of [a, b]) { g.imageSmoothingEnabled = false; g.clearRect(0, 0, g.canvas.width, g.canvas.height); }
-  if (!found || !plan) return; const row = $('row').value === '' ? found.frames[0].row : Number($('row').value), cells = plan.cells.filter((c) => found.frames[c.index].row === row); if (!cells.length) return;
-  const c = cells[((tick % cells.length) + cells.length) % cells.length], f = found.frames[c.index], ow = img.width / found.cols, oh = img.height / found.rows, W = a.canvas.width, H = a.canvas.height, z = Math.min(W / Math.max(ow, plan.cw), H / Math.max(oh, plan.ch)), s = z >= 1 ? Math.floor(z) : z;
-  const put = (g, src, x, y, w, h) => g.drawImage(src, x, y, w, h, Math.round((W - w * s) / 2), Math.round((H - h * s) / 2), Math.round(w * s), Math.round(h * s));
-  put(a, was, f.col * ow, f.row * oh, ow, oh); put(b, out, c.col * plan.cw, c.row * plan.ch, plan.cw, plan.ch);
+  $('after').classList.toggle('still', !playing && !!plan); view = null; const cells = shown(); if (!cells.length) return;
+  const at = ((tick % cells.length) + cells.length) % cells.length, c = cells[at], f = found.frames[c.index], ow = img.width / found.cols, oh = img.height / found.rows, W = a.canvas.width, H = a.canvas.height, z = Math.min(W / Math.max(ow, plan.cw), H / Math.max(oh, plan.ch)), s = z >= 1 ? Math.floor(z) : z;
+  const put = (g, src, x, y, w, h, dx = 0, dy = 0) => g.drawImage(src, x, y, w, h, Math.round((W - w * s) / 2) + Math.round(dx * s), Math.round((H - h * s) / 2) + Math.round(dy * s), Math.round(w * s), Math.round(h * s));
+  put(a, was, f.col * ow, f.row * oh, ow, oh);
+  const ground = Math.round((H - plan.ch * s) / 2) + Math.round(plan.ay * s), one = (k, dx, dy) => put(b, out, k.col * plan.cw, k.row * plan.ch, plan.cw, plan.ch, dx, dy);
+  if (!playing && $('ghost').checked) {
+    if (cells.length > 1) { b.globalAlpha = 0.35; one(cells[(at + cells.length - 1) % cells.length]); b.globalAlpha = 1; }
+    if ($('height').value === 'feet' || $('height').value === 'keep') { b.fillStyle = '#7de2c1'; b.fillRect(0, ground, W, 1); }
+  }
+  one(c, drag?.x, drag?.y); view = { index: c.index, scale: s };
 }
+/** The frames of the animation that is shown, in their order. */
+const shown = () => { if (!found || !plan) return []; const row = $('row').value === '' ? found.frames[0].row : Number($('row').value); return plan.cells.filter((c) => found.frames[c.index].row === row); };
+/** Shows one frame, standing still. */
+function goTo(i) { $('row').value = found.frames[i].row; const n = shown().findIndex((c) => c.index === i); if (n >= 0) { tick = n; setPlay(false); } }
+/** The chosen frame is the one in the picture: after a step it goes along; while the animation plays, a new row chooses none. */
+function follow() { if (picked < 0) return paint(); const cells = shown(); picked = playing || !cells.length ? -1 : cells[((tick % cells.length) + cells.length) % cells.length].index; show(); }
+function shift(i, x, y) { const n = nudge[i] || [0, 0]; nudge[i] = [n[0] + x, n[1] + y]; try { place(); } catch { nudge[i] = n; place(); say('The frame can’t move any further that way. The sheet would become too large.', true); } }
 async function take(blob, title, isExample = false) {
-  const mine = ++turn, stop = (text) => { if (mine !== turn) return; opening = false; img = found = plan = out = null; show(); say(text, true); }; opening = true; say('Working on your picture.'); $('save').disabled = $('godot').disabled = true; let map;
+  letGo?.(); const mine = ++turn, stop = (text) => { if (mine !== turn) return; opening = false; img = found = plan = out = null; show(); say(text, true); }; opening = true; say('Working on your picture.'); $('save').disabled = $('godot').disabled = true; let map;
   try { map = await createImageBitmap(blob, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); } catch { return stop('This file could not be opened as a picture. PNG, WebP, GIF and JPG work.'); }
-  if (mine !== turn) return; if (map.width > MAX_SIDE || map.height > MAX_SIDE || map.width * map.height > MAX_PIXELS) return stop(TOO_LARGE);
+  if (mine !== turn) return; letGo?.(); if (map.width > MAX_SIDE || map.height > MAX_SIDE || map.width * map.height > MAX_PIXELS) return stop(TOO_LARGE);
   const c = document.createElement('canvas'); c.width = map.width; c.height = map.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(map, 0, 0);
   img = g.getImageData(0, 0, c.width, c.height); was = c; example = isExample; name = title.replace(/\.[a-z0-9]+$/i, '').replace(/[^\w-]+/g, '-').slice(0, 60) || 'sprite-sheet'; tick = 0; $('cols').value = $('rows').value = '';
   await new Promise((r) => setTimeout(r)); if (mine === turn) { opening = false; work(true); }
@@ -75,13 +89,25 @@ addEventListener('drop', (e) => { const f = e.dataTransfer?.files[0]; $('drop').
 addEventListener('paste', (e) => { const f = [...(e.clipboardData?.files || [])].find((x) => x.type.startsWith('image/')); if (f) take(f, 'pasted-sheet'); });
 for (const id of ['cols', 'rows', 'strength', 'gaps', 'keep']) $(id).addEventListener('change', () => work(true));
 for (const id of ['hold', 'height', 'pad']) $(id).addEventListener('change', () => work(false));
-$('row').addEventListener('change', () => { tick = 0; paint(); });
+$('row').addEventListener('change', () => { tick = 0; follow(); });
 $('fps').addEventListener('input', () => { $('fpsout').textContent = $('fps').value; });
-const setPlay = (on) => { playing = on; $('play').textContent = on ? 'Pause' : 'Play'; };
-$('play').addEventListener('click', () => setPlay(!playing)); $('back').addEventListener('click', () => { setPlay(false); tick--; paint(); }); $('on').addEventListener('click', () => { setPlay(false); tick++; paint(); });
-$('sheet').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; picked = Number(b.dataset.i) === picked ? -1 : Number(b.dataset.i); show(); $('sheet').querySelector(`[data-i="${b.dataset.i}"]`)?.focus(); });
-for (const m of document.querySelectorAll('[data-move]')) m.addEventListener('click', () => { const [x, y] = m.dataset.move.split(',').map(Number), n = nudge[picked] || [0, 0]; nudge[picked] = [n[0] + x, n[1] + y]; try { place(); } catch { nudge[picked] = n; place(); say('The frame can’t move any further that way. The sheet would become too large.', true); } });
-$('out').addEventListener('click', () => { if (skip.has(picked)) skip.delete(picked); else skip.add(picked); place(); });
+const setPlay = (on) => { if (on) letGo?.(); playing = on; $('play').textContent = on ? 'Pause' : 'Play'; paint(); };
+$('play').addEventListener('click', () => setPlay(!playing)); $('back').addEventListener('click', () => { setPlay(false); tick--; follow(); }); $('on').addEventListener('click', () => { setPlay(false); tick++; follow(); });
+$('sheet').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; picked = Number(b.dataset.i) === picked ? -1 : Number(b.dataset.i); if (picked >= 0) goTo(picked); show(); $('sheet').querySelector(`[data-i="${b.dataset.i}"]`)?.focus(); });
+for (const m of document.querySelectorAll('[data-move]')) m.addEventListener('click', () => { goTo(picked); shift(picked, ...m.dataset.move.split(',').map(Number)); });
+// Drag the figure in the preview: a mouse stops the animation by itself; a finger drags only when it stands still, so that the page can be scrolled.
+// Only the pointer that began a drag moves or ends it. Any other control, or another picture, drops it before it does its own work.
+for (const type of ['click', 'input', 'change']) addEventListener(type, (e) => { if (e.target !== $('after')) letGo?.(); }, true);
+$('after').addEventListener('pointerdown', (e) => {
+  if (letGo || e.button || !view || (e.pointerType !== 'mouse' && playing)) return; e.preventDefault(); if (playing) setPlay(false);
+  const c = $('after'), from = view, whose = found, step = c.width / c.getBoundingClientRect().width / from.scale, x = e.clientX, y = e.clientY, hear = new AbortController(), on = (type, act) => c.addEventListener(type, (q) => { if (q.pointerId === e.pointerId) act(q); }, { signal: hear.signal });
+  const end = (keep) => { const d = drag; hear.abort(); drag = letGo = null; if (!keep || found !== whose) return paint(); picked = from.index; if (d.x || d.y) shift(picked, d.x, d.y); else show(); };
+  drag = { x: 0, y: 0 }; letGo = () => end(false); c.setPointerCapture(e.pointerId);
+  on('pointermove', (q) => { if (found !== whose) return end(false); drag = { x: Math.round((q.clientX - x) * step), y: Math.round((q.clientY - y) * step) }; paint(); });
+  on('pointerup', () => end(true)); on('pointercancel', () => end(false)); on('lostpointercapture', () => end(false));
+});
+$('ghost').addEventListener('change', paint);
+$('out').addEventListener('click', () => { if (skip.has(picked)) skip.delete(picked); else { goTo(picked); skip.add(picked); } place(); goTo(picked); });
 const hand = (blob, title, then = '') => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = title; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 30000); say(`Download requested as ${title}.${then}`); };
 const picture = (use) => { if (out && !opening) out.toBlob((b) => (b ? use(b) : say('The sheet could not be saved. Please try a smaller one.', true)), 'image/png'); };
 $('save').addEventListener('click', () => { const title = name + '-lined-up.png'; picture((b) => hand(b, title)); });

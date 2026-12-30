@@ -17,6 +17,7 @@ button:disabled { opacity: .5; cursor: default }
 #say.bad { color: var(--warm) }
 .twin { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1rem }
 .twin canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; border-radius: .8rem .8rem 0 0; background: #263142 }
+#after { cursor: grab } #after.still { touch-action: none } #after:active { cursor: grabbing }
 .twin figcaption { padding: .6rem 1rem }
 .good { border-color: var(--accent) }
 .row, fieldset { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem 1.4rem; margin-top: 1rem; color: var(--muted) }

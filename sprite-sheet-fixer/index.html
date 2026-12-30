@@ -42,8 +42,10 @@
         <button id="back" type="button" class="quiet" aria-label="Previous frame">◀</button>
         <button id="on" type="button" class="quiet" aria-label="Next frame">▶</button>
         <label>Speed <input id="fps" type="range" min="1" max="24" value="8"> <output id="fpsout">8</output> frames a second</label>
+        <label class="tick"><input id="ghost" type="checkbox" checked> when paused, show the previous frame faintly, and the ground line if you align by the feet or keep the jumps</label>
         <label id="whichrow" hidden>Animation <select id="row"></select></label>
       </div>
+      <p class="hint">Is one frame out of place? Pause, then drag the character in the “Lined up” picture. Or select the frame under “Your repaired sheet” to see its arrows.</p>
       <fieldset>
         <legend>How to line them up</legend>
         <label>Align side to side by <select id="hold"><option value="body">the body</option><option value="mass">the centre of the visible pixels</option><option value="middle">the middle of each picture</option></select></label>

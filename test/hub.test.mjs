@@ -120,10 +120,11 @@ test('Hub index links to all eight guides with one local stylesheet and no exter
   assert.doesNotMatch(read('style.css'), /url\s*\(|@import/i);
 });
 
+// The sums of the files with our name inside them (commit 62112c5); the picture data is the same as in the first ones (5a43078).
 test('Both screenshots match the original full-edition PNGs', () => {
   for (const [path, hash] of [
-    [moss, '7f964cc3e7a6baa5fef8712d7bd4f5b0738282f1df1aeebb5ac5cf91afd6b513'],
-    [panel, '9add68d966972e56ceb356772c1baf0219dd7f93046971f25aa5a28d3f6fce77'],
+    [moss, 'e2cc598a0060e7c2dc2074a8efb8a115ef68f8d25505c224436a579d76279ee8'],
+    [panel, '090a7b74799b7af989e7d4d853291e065a40e0d10e5c0c70d7e0198a9cde3f49'],
   ]) {
     const png = readFileSync(new URL(path, root));
     assert.equal(png.readUInt32BE(16), 1200);
