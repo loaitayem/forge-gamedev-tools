@@ -24,10 +24,9 @@ const guides = [
   ['isometric-tile-editor', 'IsoForge & Isometric Tile/Building Studio', 'isoforge-isometric-studio', '12.99', /multi-level isometric maps/i],
 ];
 
-// LoopForge has its demo on our own site and its shop at Polar, and its page plays five songs.
+// LoopForge has its demo on our own site and is no longer offered for sale; its page plays five songs.
 const musicRoute = 'looping-game-music-maker/';
 const musicDemo = 'https://loaitayem.github.io/fabroq-free-tools/loopforge/';
-const musicShop = 'https://buy.polar.sh/polar_cl_6o9BGDDPjp6awoWeusjw5s0YyViMPooBs8Lj13eCyLI';
 const songs = [['overworld', 144], ['boss_battle', 172], ['dungeon', 84], ['village', 100], ['shop', 126]];
 
 const routes = ['', ...guides.map(([slug]) => slug + '/'), musicRoute];
@@ -230,17 +229,19 @@ for (const [slug, name, itchSlug, price, problem] of guides) {
   });
 }
 
-test('LoopForge: songs before everything else, honest offer, metadata and local links', () => {
-  const {html, description} = checkPage(musicRoute, [musicDemo, musicShop]);
+test('LoopForge: songs before everything else, no offer left, metadata and local links', () => {
+  const {html, description} = checkPage(musicRoute, [musicDemo]);
   assert.equal(one(html, /<h1>(.+?)<\/h1>/g), 'How do I make looping <span class="keep">8-bit</span> music for my game?');
   const data = JSON.parse(one(html, /<script type="application\/ld\+json">([\s\S]+?)<\/script>/g));
   assert.equal(data['@type'], 'SoftwareApplication');
   assert.equal(data.description, description);
   assert.equal(data.url, musicDemo);
-  assert.equal(data.offers.price, '9.99');
-  // The visitor meets sound first, then the demo, then the price.
-  const order = ['<audio', musicDemo + '">', musicShop].map(part => html.indexOf(part, html.indexOf('<h1>')));
-  assert.ok(order[0] > 0 && order[0] < order[1] && order[1] < order[2], String(order));
+  assert.equal(data.offers, undefined);
+  assert.doesNotMatch(html, /\$\d|buy\.polar\.sh/);
+  assert.doesNotMatch(one(page(''), /<strong>Hear five retro game loops[^<]*<\/strong><span class="price">([^<]+)<\/span>/g), /\$/);
+  // The visitor meets sound first, then the demo.
+  const order = ['<audio', musicDemo + '">'].map(part => html.indexOf(part, html.indexOf('<h1>')));
+  assert.ok(order[0] > 0 && order[0] < order[1], String(order));
   const intro = one(html, /<section class="intro">([\s\S]+?)<\/section>/g);
   const article = one(html, /<article\b[^>]*>([\s\S]+?)<\/article>/g);
   const words = [...matches(intro, /<p>([\s\S]+?)<\/p>/g), ...matches(article, /<p>([\s\S]+?)<\/p>/g)].map(stripTags).join(' ').split(/\s+/).length;
@@ -284,15 +285,14 @@ test('Every page has the site icon', () => {
   for (const route of ['', ...readdirSync(root, { withFileTypes: true }).filter(d => d.isDirectory() && existsSync(new URL(d.name + '/index.html', root))).map(d => d.name + '/')]) assert.match(page(route), /<link rel="icon" type="image\/png" href="\.{1,2}\/fabroq-logo\.png">/, route);
 });
 
-test('Sitemap lists the canonical routes, robots.txt points to it, and the sprite sheet fixer rests outside of search', () => {
-  assert.match(page('sprite-sheet-fixer/'), /<meta name="robots" content="noindex">/);
-  for (const route of ['', ...routes]) assert.doesNotMatch(page(route), /sprite-sheet-fixer/, 'no page of ours leads there while it rests');
-  const urls = matches(read('sitemap.xml'), /<loc>([^<]+)<\/loc>/g);
-  assert.deepEqual(urls.sort(), routes.map(route => base + route).sort());
-  assert.equal(
-    read('robots.txt').trim(),
-    'User-agent: *\nAllow: /forge-gamedev-tools/\nSitemap: https://loaitayem.github.io/forge-gamedev-tools/sitemap.xml'
-  );
+// Judged basic or fair on December 29, 2026: the addresses and demos keep working, search engines leave the pages out.
+// A page may only come back into search with the mark "impressive" of somebody who did not make it.
+test('The whole site rests outside of search', () => {
+  for (const route of [...routes, 'sprite-sheet-fixer/']) assert.equal(matches(page(route), /<meta name="robots" content="([^"]+)">/g).join(), 'noindex', route || 'index.html');
+  for (const route of routes) assert.doesNotMatch(page(route), /sprite-sheet-fixer/, 'no page of ours leads there while it rests');
+  assert.equal(existsSync(new URL('sitemap.xml', root)), false);
+  // The pages stay open to search engines, or they could never read the word "noindex".
+  assert.equal(read('robots.txt').trim(), 'User-agent: *\nAllow: /forge-gamedev-tools/');
 });
 
 test('Both TileCraft examples can be copied as complete commands', () => {
