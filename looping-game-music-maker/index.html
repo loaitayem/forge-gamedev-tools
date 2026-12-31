@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
   <title>Make Looping 8-Bit Music for Your Game · LoopForge</title>
-  <meta name="description" content="Hear five retro game loops, then make your own in the browser. Free demo, no account. The $9.99 version saves seamless WAV, MIDI and Godot 4 loop files.">
+  <meta name="description" content="Hear five retro game loops, then make your own in the browser. Free demo, no account. The demo plays your song but does not save it.">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Make looping 8-bit music for your game">
   <meta property="og:description" content="Hear five retro game loops, then make your own in the browser. Free demo, no account.">
@@ -21,14 +21,9 @@
   "@type": "SoftwareApplication",
   "name": "LoopForge & Chiptune BGM Studio",
   "url": "https://loaitayem.github.io/fabroq-free-tools/loopforge/",
-  "description": "Hear five retro game loops, then make your own in the browser. Free demo, no account. The $9.99 version saves seamless WAV, MIDI and Godot 4 loop files.",
+  "description": "Hear five retro game loops, then make your own in the browser. Free demo, no account. The demo plays your song but does not save it.",
   "applicationCategory": "DeveloperApplication",
-  "operatingSystem": "Web browser, Windows, macOS, Linux",
-  "offers": {
-    "@type": "Offer",
-    "price": "9.99",
-    "priceCurrency": "USD"
-  }
+  "operatingSystem": "Web browser, Windows, macOS, Linux"
 }</script>
 </head>
 <body>
@@ -50,15 +45,16 @@
         <li><strong>Cozy Village</strong><span>Relaxed swing, 100 BPM</span><audio controls loop preload="none" src="./village.wav" aria-label="Cozy Village, a relaxed swing"></audio></li>
         <li><strong>Shop Theme</strong><span>Bouncy, for a merchant, 126 BPM</span><audio controls loop preload="none" src="./shop.wav" aria-label="Shop Theme, bouncy, for a merchant"></audio></li>
       </ul>
+      <p>You can play and edit songs in the demo, but you can’t save your changes.</p>
       <div class="actions">
         <a class="button" href="https://loaitayem.github.io/fabroq-free-tools/loopforge/">Change these songs in the free demo →</a>
-        <a href="https://buy.polar.sh/polar_cl_6o9BGDDPjp6awoWeusjw5s0YyViMPooBs8Lj13eCyLI" rel="noreferrer">Buy the full version, $9.99 once ↗</a>
       </div>
     </section>
     <div class="layout">
-      <aside aria-label="What the full version saves">
+      <aside aria-label="Already own LoopForge?">
         <div class="panel">
-          <h2>One song, four files</h2>
+          <h2>Already own LoopForge?</h2>
+          <p>You can still use your copy offline. Export a WAV to use the loop in your game.</p>
           <figure>
             <figcaption>What the full version saves for a song called boss_battle</figcaption>
             <pre><code>boss_battle.wav
@@ -72,12 +68,10 @@ boss_battle.wav.import
           </figure>
           <div class="callout">
             <strong>Save before you close</strong>
-            <p>Version 1.0 does not remember an unfinished song. Save the project file and load it next time.</p>
+            <p>Version 1.0 does not remember an unfinished song. Save the project file in your copy and load it next time.</p>
           </div>
           <ul class="facts">
-            <li><strong>Price:</strong> $9.99 USD, one payment</li>
             <li><strong>Runs on:</strong> Windows, macOS and Linux, in Chrome</li>
-            <li><strong>Offline:</strong> yes, after the download</li>
             <li><strong>Your music:</strong> free to use in personal and paid games</li>
           </ul>
         </div>
@@ -94,13 +88,12 @@ boss_battle.wav.import
           <li>Click in the grid to place or remove notes. Hold Shift to keep a note ringing.</li>
           <li>Mute or solo the four parts: lead, harmony, bass and percussion. Quiet levels often need only two of them.</li>
           <li>Change the speed or add some swing. Press Vary to get a new line for the part you selected, and Undo if you liked the old one better.</li>
-          <li>In the full version, save the WAV and put it into your game.</li>
         </ol>
 
         <h2>How long should a loop be?</h2>
         <p>At 120 BPM, one bar of four beats lasts two seconds, so eight bars give you sixteen seconds of music. That is plenty for a shop or a menu. For a level that takes minutes, write three or four different patterns and change their order. The song grows without new notes, and the player does not hear the same bar over and over.</p>
 
-        <h2>Putting the loop into your engine</h2>
+        <h2>Already own LoopForge? Put the loop into your engine</h2>
         <ul>
           <li><strong>Godot 4:</strong> copy the <code>.wav</code> and the <code>.wav.import</code> file into your project together. Looping is already switched on.</li>
           <li><strong>Unity:</strong> import the WAV and tick Loop on the Audio Source that plays it.</li>
@@ -108,11 +101,10 @@ boss_battle.wav.import
           <li><strong>Music programs:</strong> open the MIDI file to give the same notes other instruments.</li>
         </ul>
 
-        <h2>What is free, and what costs $9.99</h2>
+        <h2>What the free demo can do</h2>
         <p>The demo runs in your browser and asks for no account. Play with it first and see whether you like working this way.</p>
         <ul>
           <li><strong>Free demo:</strong> all ten starter songs, cut to two patterns each, with the note grid, the sound settings and live playback. It does not save files.</li>
-          <li><strong>Full version:</strong> up to 16 patterns and songs of up to 64 bars. It saves WAV, MIDI, project and Godot files. A command line tool can write all ten starter songs in one go.</li>
         </ul>
         <p>LoopForge sounds like an old game console and nothing else. It has square, saw, triangle and noise, with no recorded instruments and no effects. If your game needs an orchestra, this is the wrong tool.</p>
       </article>
